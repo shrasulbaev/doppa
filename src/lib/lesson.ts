@@ -11,7 +11,13 @@ export type Step =
   | { kind: 'build'; word: Word; tiles: { id: number; char: string }[] }
   | { kind: 'match'; words: Word[]; left: Word[]; right: Word[] }
   /** Пропись: написать букву пальцем — обвести, дописать половину или написать самому */
-  | { kind: 'trace'; word: Word; mode: 'trace' | 'half' | 'free' };
+  | { kind: 'trace'; word: Word; mode: 'trace' | 'half' | 'free' }
+  /** Пропуск в предложении: выбрать недостающее слово */
+  | { kind: 'gap'; word: Word; before: string; after: string; answer: string; options: string[] }
+  /** Перевод: собрать русский перевод уйгурского предложения из слов */
+  | { kind: 'translate'; word: Word; tiles: { id: number; char: string }[] }
+  /** Аудирование: прослушать предложение и собрать его из слов, не видя текста */
+  | { kind: 'listen'; word: Word; tiles: { id: number; char: string }[] };
 
 export type Rng = () => number;
 
@@ -126,6 +132,7 @@ export function levelPhrases(level: Level): Word[] {
   return (level.items ?? []).map((p, k) => ({
     id: -(k + 1), topic: level.title, ug: p.ug, arabic: null, latin: null, ru: p.ru, ruShort: p.ru,
     pos: 'фраза', status: 'не проверено', audio: phraseAudio(p.ug), group: p.group, wrong: p.wrong,
+    gap: p.gap, wrongRu: p.wrongRu,
   }));
 }
 

@@ -13,8 +13,11 @@ export type Word = {
   audio: string | null;
   /** Только у фраз грамматических уровней: группа (основа слова), из неё берутся варианты ответа */
   group?: string;
-  /** Только у фраз: лишние слова для сборки предложения */
+  /** Только у фраз: лишние слова для сборки предложения и варианты для пропуска */
   wrong?: string[];
+  /** Только у предложений: какое слово пропустить и лишние русские слова для перевода */
+  gap?: string;
+  wrongRu?: string[];
   /** arabic — поле ug записано арабской графикой (уроки письменности) */
   script?: 'arabic';
   /** Подсказка под словом при знакомстве: как читается или что значит */
@@ -23,10 +26,18 @@ export type Word = {
   forms?: string;
 };
 
+/** Раздел карты. У Кашгара разделы — районы города, у остальных городов по одному разделу. */
 export type Section = { id: string; position: number; title: string; city: string };
 
-/** Фраза или форма слова для грамматического уровня */
-export type Phrase = { ug: string; ru: string; group?: string; wrong?: string[] };
+/**
+ * Фраза или форма слова для грамматического уровня, предложение для уровня предложений.
+ * wrong — лишние слова для сборки и варианты для пропуска, gap — какое слово пропустить
+ * (по умолчанию последнее), wrongRu — лишние русские слова для перевода.
+ */
+export type Phrase = { ug: string; ru: string; group?: string; wrong?: string[]; gap?: string; wrongRu?: string[] };
+
+/** Задания уровня предложений: сборка, пропуск, перевод на русский, аудирование */
+export type SentenceTask = 'build' | 'gap' | 'translate' | 'listen';
 
 /** Объяснение правила в начале грамматического уровня */
 export type Rule = { text: string; examples: { ug: string; ru: string }[] };
@@ -37,10 +48,16 @@ export type Level = {
   position: number;
   title: string;
   wordIds: number[];
-  /** words — урок слов из словаря, phrases — грамматика и предложения */
-  kind?: 'words' | 'phrases';
+  /** words — урок слов из словаря, phrases — грамматика, sentences — предложения с новыми заданиями */
+  kind?: 'words' | 'phrases' | 'sentences';
   rule?: Rule | null;
   items?: Phrase[] | null;
+  /** Повторение и испытание: без знакомства, сразу задания */
+  review?: boolean;
+  /** Сколько слов или предложений из списка брать в один проход (по умолчанию все) */
+  count?: number;
+  /** Какие задания давать в уровне предложений (по умолчанию все) */
+  tasks?: SentenceTask[];
 };
 
 export type Letter = { upper: string; arabic: string; exampleWordId: number | null; uyghur: boolean };

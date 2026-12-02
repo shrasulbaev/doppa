@@ -46,7 +46,11 @@ export default function MapTab() {
   const { cur, states } = levelStates(all.map((l) => l.id), progress?.levels ?? {}, progress?.unlockAll);
   const stateOf = new Map<string, LevelState>(all.map((l, i) => [l.id, states[i]]));
   const curSection = all[cur]?.sectionId ?? sections[sections.length - 1]?.id;
-  const shown = active ?? curSection;
+  // У Кашгара несколько разделов-районов: в ряду городов он один, кнопка ведёт к его первому району
+  const cityOf = new Map(sections.map((sec) => [sec.id, sec.city]));
+  const cities = sections.filter((sec, k) => sections.findIndex((x) => x.city === sec.city) === k);
+  const chipOf = (id: string | undefined) => cities.find((c) => c.city === cityOf.get(id ?? ''))?.id;
+  const shown = chipOf(active ?? curSection);
 
   // Подсвечиваем в ряду кнопку города, который сейчас на экране
   useEffect(() => {
@@ -87,7 +91,7 @@ export default function MapTab() {
       scrollEventThrottle={64}>
       <View style={s.chipsBar} onLayout={(e) => { chipsH.current = e.nativeEvent.layout.height; }}>
         <ScrollView ref={chipsScroll} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
-          {sections.map((sec) => {
+          {cities.map((sec) => {
             const on = sec.id === shown;
             const closed = stateOf.get(sec.levels[0].id) === 'lock';
             return (
@@ -113,12 +117,18 @@ export default function MapTab() {
         const openIdx = curIdx >= 0 ? curIdx : secStates.indexOf('open');
         const allDone = secStates.every((st) => st === 'done');
         const locked = secStates.every((st) => st === 'lock');
+        const prev = sections[si - 1];
+        const district = prev?.city === sec.city;
         const sign: CitySign = allDone
-          ? { eyebrow: `${sec.title} · ${sec.city} пройден`, title: `Барикалла, ${progress.name}!`, tone: 'ok' }
+          ? { eyebrow: district || sections[si + 1]?.city === sec.city ? `${sec.city} · ${sec.title} пройден` : `${sec.title} · ${sec.city} пройден`, title: `Барикалла, ${progress.name}!`, tone: 'ok' }
           : locked
-            ? { eyebrow: `${sec.title} · ${sec.city}`, title: `Откроется после города ${sections[si - 1]?.city ?? ''}`, tone: 'lock' }
+            ? {
+              eyebrow: `${sec.title} · ${sec.city}`,
+              title: district ? `Откроется после района ${prev.title.split(' · ').pop()}` : `Откроется после города ${prev?.city ?? ''}`,
+              tone: 'lock',
+            }
             : {
-              eyebrow: `Шёлковый путь · ${sec.title} · ${sec.city}`,
+              eyebrow: district || sections[si + 1]?.city === sec.city ? `${sec.city} · ${sec.title}` : `Шёлковый путь · ${sec.title} · ${sec.city}`,
               title: `Уровень ${openIdx + 1} из ${sec.levels.length} · ${sec.levels[openIdx].title}`,
               tone: 'blue',
             };

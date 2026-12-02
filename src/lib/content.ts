@@ -6,7 +6,7 @@ import { supabase } from './supabase';
 import type { Course, Level, Story, Word } from './types';
 
 const CACHE_KEY = 'doppa.content.v1';
-const LEVEL_KINDS = ['words', 'phrases'];
+const LEVEL_KINDS = ['words', 'phrases', 'sentences'];
 
 export const bundled: Course = {
   words: dictionary as Word[],
@@ -16,10 +16,18 @@ export const bundled: Course = {
   stories: course.stories as Story[],
 };
 
+/**
+ * Карта (разделы и уровни) всегда из сборки: новые города, районы и уровни предложений
+ * появляются вместе с версией приложения. Из базы и кэша берём слова, алфавит и истории.
+ */
+function withBundledMap(c: Course): Course {
+  return { ...c, sections: bundled.sections, levels: bundled.levels };
+}
+
 export function readCachedContent(): Course | null {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    return raw ? (JSON.parse(raw) as Course) : null;
+    return raw ? withBundledMap(JSON.parse(raw) as Course) : null;
   } catch {
     return null;
   }
@@ -58,7 +66,7 @@ export async function fetchRemoteContent(): Promise<Course | null> {
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify(next));
   } catch {}
-  return next;
+  return withBundledMap(next);
 }
 
 export function wordMap(c: Course): Map<number, Word> {
