@@ -410,7 +410,7 @@ def main() -> None:
     district_words: dict[int, list[int]] = {}
     for d, ((title, _theme), plan) in enumerate(zip(DISTRICTS, [D1, D2, D3, D4, D5, D6, D7]), start=1):
         sec_id = f"kashgar-{d}"
-        sections.append({"id": sec_id, "position": d, "title": title, "city": "Кашгар"})
+        sections.append({"id": sec_id, "position": d, "title": title, "city": "Кашгар", "subtitle": _theme})
         for n, entry in enumerate(plan, start=1):
             kind = entry[0]
             base = {"sectionId": sec_id, "position": n}

@@ -42,7 +42,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "node --test --experimental-strip-types src/lib/lesson.test.ts src/lib/rules.test.ts src/lib/writing.test.ts src/lib/reminders.test.ts src/lib/sentences.test.ts"
+    "test": "node --test --experimental-strip-types src/lib/lesson.test.ts src/lib/rules.test.ts src/lib/writing.test.ts src/lib/reminders.test.ts src/lib/sentences.test.ts src/lib/map.test.ts"
   },
   "private": true
 }

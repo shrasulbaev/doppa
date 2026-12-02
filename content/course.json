@@ -4,43 +4,50 @@
    "id": "kashgar-1",
    "position": 1,
    "title": "Район 1 · Ворота",
-   "city": "Кашгар"
+   "city": "Кашгар",
+   "subtitle": "Приветствия"
   },
   {
    "id": "kashgar-2",
    "position": 2,
    "title": "Район 2 · Дом",
-   "city": "Кашгар"
+   "city": "Кашгар",
+   "subtitle": "Семья"
   },
   {
    "id": "kashgar-3",
    "position": 3,
    "title": "Район 3 · Базар",
-   "city": "Кашгар"
+   "city": "Кашгар",
+   "subtitle": "Еда и числа"
   },
   {
    "id": "kashgar-4",
    "position": 4,
    "title": "Район 4 · Сад",
-   "city": "Кашгар"
+   "city": "Кашгар",
+   "subtitle": "Природа и животные"
   },
   {
    "id": "kashgar-5",
    "position": 5,
    "title": "Район 5 · Мастерская",
-   "city": "Кашгар"
+   "city": "Кашгар",
+   "subtitle": "Вещи и цвета"
   },
   {
    "id": "kashgar-6",
    "position": 6,
    "title": "Район 6 · Чайхана",
-   "city": "Кашгар"
+   "city": "Кашгар",
+   "subtitle": "Действия"
   },
   {
    "id": "kashgar-7",
    "position": 7,
    "title": "Район 7 · Площадь",
-   "city": "Кашгар"
+   "city": "Кашгар",
+   "subtitle": "Испытание города"
   },
   {
    "id": "turpan",

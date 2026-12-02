@@ -145,14 +145,14 @@ export function MapScene({ levels, states, who, scene, sign, teacher, onOpen, ne
                   style={[
                     s.labelPos,
                     right
-                      ? { left: (p.x + 46) * k, top: p.y * k - 24 }
+                      ? { left: (p.x + 46) * k, top: p.y * k - 24, maxWidth: width - (p.x + 46) * k - 8 }
                       : { left: (p.x - 90) * k, width: 180 * k, top: (p.y + 46) * k, alignItems: 'center' },
                   ]}>
                   <View style={[s.label, state === 'cur' && s.labelCur]}>
                     <Text style={[s.num, state === 'done' && { color: colors.blue }, state === 'cur' && { color: '#fff' }]}>
                       Уровень {i + 1}
                     </Text>
-                    <Text style={[s.title, state === 'cur' && { color: '#fff' }]} numberOfLines={1}>
+                    <Text style={[s.title, state === 'cur' && { color: '#fff' }]} numberOfLines={2}>
                       {l.title}{state === 'cur' ? ' · начать' : state === 'open' ? ' · новый' : ''}
                     </Text>
                   </View>

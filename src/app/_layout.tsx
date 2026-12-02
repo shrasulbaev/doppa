@@ -57,6 +57,8 @@ function Root() {
         <Stack.Protected guard={registered}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="lesson/[levelId]" options={{ gestureEnabled: false, animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="city/[id]" />
+          <Stack.Screen name="district/[id]" />
           <Stack.Screen name="story/[id]" />
           <Stack.Screen name="profile" />
         </Stack.Protected>

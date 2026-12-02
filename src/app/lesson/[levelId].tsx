@@ -54,6 +54,9 @@ export default function LessonScreen() {
   const unit = sentences
     ? level.review ? 'предложений повторено' : 'новых предложений'
     : phrases ? 'новых фраз' : level.review ? 'слов повторено' : 'новых слов';
+  const sec = content.sections.find((x) => x.id === level.sectionId);
+  const place = sec ? [sec.city, sec.title.includes('Район') ? sec.title.split(' · ').pop() : null].filter(Boolean).join(' · ') : '';
+  const chips = sentences ? [`${place} · ур. ${level.position}`, 'Текст проверит носитель'] : undefined;
   return (
     <Lesson
       key={level.id}
@@ -61,6 +64,7 @@ export default function LessonScreen() {
       unit={unit}
       count={count}
       tts={sentences}
+      chips={chips}
       make={() => (sentences
         ? buildSentenceLesson(level)
         : phrases ? buildPhraseLesson(level)
@@ -114,8 +118,10 @@ function answerText(w: Word): string {
   return AR(w) ? `${w.ruShort} — \u2067${w.ug}\u2069` : `${w.ug} — ${w.ruShort}`;
 }
 
-function Lesson({ title, unit, count, tts, make, onMiss, onFinish }: {
+function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
   title: string;
+  /** Плашки над заданием: где мы на карте и что текст ещё проверит носитель */
+  chips?: string[];
   /** Уровень предложений: без записи носителя предложение читает синтез речи */
   tts?: boolean;
   /** Подпись к числу на экране итогов: «новых слов», «новых букв» */
@@ -134,6 +140,8 @@ function Lesson({ title, unit, count, tts, make, onMiss, onFinish }: {
   const [steps, setSteps] = useState<Step[]>(make);
   const [i, setI] = useState(0);
   const [mistakes, setMistakes] = useState(0);
+  /** Сколько ответов подряд без ошибки: от трёх показываем серию */
+  const [combo, setCombo] = useState(0);
   const [checked, setChecked] = useState<null | { ok: boolean; praise: string }>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [built, setBuilt] = useState<number[]>([]);
@@ -183,7 +191,10 @@ function Lesson({ title, unit, count, tts, make, onMiss, onFinish }: {
     else if (step.kind === 'translate' || step.kind === 'listen') ok = checkTiles(step, built.map((id) => step.tiles[id].char));
     else return;
     feedback(ok);
-    setChecked({ ok, praise: PRAISE[Math.floor(Math.random() * PRAISE.length)] });
+    const run = ok ? combo + 1 : 0;
+    setCombo(run);
+    const praise = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+    setChecked({ ok, praise: run >= 3 ? `${praise} ${run} подряд!` : praise });
     if (ok) {
       if ((step.kind === 'choose' && step.direction === 'ug-ru') || step.kind === 'gap' || step.kind === 'translate') speak(step.word);
     } else {
@@ -587,7 +598,14 @@ function Lesson({ title, unit, count, tts, make, onMiss, onFinish }: {
         </View>
       </TopBar>
       {/* Пока пишем пальцем, экран не прокручивается, иначе прокрутка перехватит штрих */}
-      <ScrollView scrollEnabled={step.kind !== 'trace'} contentContainerStyle={[ui.pad, { gap: 16 }]}>{body}</ScrollView>
+      <ScrollView scrollEnabled={step.kind !== 'trace'} contentContainerStyle={[ui.pad, { gap: 16 }]}>
+        {chips && step.kind !== 'rule' && (
+          <View style={s.chips}>
+            {chips.map((c, k) => <Text key={c} style={[s.chip, k > 0 && s.chipNote]} numberOfLines={1}>{c}</Text>)}
+          </View>
+        )}
+        {body}
+      </ScrollView>
       <View style={[ui.foot, { paddingBottom: insets.bottom + 18 }, footTone]}>{foot}</View>
     </View>
   );
@@ -704,6 +722,12 @@ function NoHearts({ who, onExit }: { who: AvatarId; onExit: () => void }) {
 }
 
 const s = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: -6 },
+  chip: {
+    fontFamily: fonts.black, fontSize: 11, letterSpacing: 0.3, color: colors.blue, backgroundColor: '#E2F0FB',
+    borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden',
+  },
+  chipNote: { color: colors.goldInk, backgroundColor: colors.goldTint },
   wordBig: { fontFamily: fonts.black, fontSize: 30, lineHeight: 34, color: colors.blue },
   translation: { fontFamily: fonts.black, fontSize: 24, color: colors.ink, textAlign: 'center' },
   ruleText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 24, color: colors.ink },

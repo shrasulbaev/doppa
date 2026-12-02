@@ -27,7 +27,7 @@ export type Word = {
 };
 
 /** Раздел карты. У Кашгара разделы — районы города, у остальных городов по одному разделу. */
-export type Section = { id: string; position: number; title: string; city: string };
+export type Section = { id: string; position: number; title: string; city: string; subtitle?: string };
 
 /**
  * Фраза или форма слова для грамматического уровня, предложение для уровня предложений.
