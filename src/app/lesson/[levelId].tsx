@@ -149,6 +149,9 @@ function Lesson({ title, unit, count, tts, make, onMiss, onFinish }: {
   const introduced = new Set(steps.filter((s) => s.kind === 'intro').map((s) => (s.kind === 'intro' ? s.word.ug : '')));
 
   const step = steps[i];
+  // Длинное предложение: аватар меньше и шрифт мельче, чтобы текст не ломался посреди слова
+  const longText = !!step && 'word' in step && !AR(step.word) && (step.word.ug.length > 22 || step.word.ruShort.length > 22);
+  const avatarSmall = { width: longText ? 76 : 110, height: longText ? 90 : 130 };
 
   // Новое слово сразу проговаривается. У букв арабицы записей нет, их не озвучиваем.
   useEffect(() => {
@@ -232,16 +235,20 @@ function Lesson({ title, unit, count, tts, make, onMiss, onFinish }: {
       <>
         <T variant="eyebrow">Правило</T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
-          <Avatar who={who} width={110} height={130} talking={talking} />
+          <Avatar who={who} {...avatarSmall} talking={talking} />
           <Bubble style={{ flex: 1, marginBottom: 10 }}><Text style={s.ruleText}>{step.rule.text}</Text></Bubble>
         </View>
         <Bubble style={{ gap: 10 }}>
-          {step.rule.examples.map((e) => (
-            <View key={e.ug} style={[ui.row, { justifyContent: 'space-between', gap: 12 }]}>
-              <Text style={[s.optText, { color: colors.blue, fontSize: 20, textAlign: 'left' }, step.script === 'arabic' && s.ar]}>{e.ug}</Text>
-              <Text style={[s.optText, { fontSize: 15, flexShrink: 1, textAlign: 'right' }]}>{e.ru}</Text>
-            </View>
-          ))}
+          {step.rule.examples.map((e) => {
+            // Длинный пример (целое предложение) не помещается в строку: перевод ставим под ним
+            const long = e.ug.length + e.ru.length > 30;
+            return (
+              <View key={e.ug} style={long ? { gap: 2 } : [ui.row, { justifyContent: 'space-between', gap: 12 }]}>
+                <Text style={[s.optText, { color: colors.blue, fontSize: long ? 18 : 20, textAlign: 'left', flexShrink: 1 }, step.script === 'arabic' && s.ar]}>{e.ug}</Text>
+                <Text style={[s.optText, { fontSize: 15, flexShrink: 1, textAlign: long ? 'left' : 'right' }, long && { color: colors.muted }]}>{e.ru}</Text>
+              </View>
+            );
+          })}
         </Bubble>
       </>
     );
@@ -253,9 +260,9 @@ function Lesson({ title, unit, count, tts, make, onMiss, onFinish }: {
           {step.word.forms ? 'Новая буква' : AR(step.word) ? 'Читаем арабицей' : step.word.id < 0 ? 'Новая фраза' : 'Новое слово'}
         </T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
-          <Avatar who={who} width={150} height={176} talking={talking} />
+          <Avatar who={who} width={longText ? 90 : 150} height={longText ? 106 : 176} talking={talking} />
           <Bubble style={{ flex: 1, gap: 8, marginBottom: 14 }}>
-            <Text style={[s.wordBig, AR(step.word) && s.arBig]}>{step.word.ug}</Text>
+            <Text style={[s.wordBig, longText && s.wordLong, AR(step.word) && s.arBig]}>{step.word.ug}</Text>
             {!!step.word.hint && <T variant="muted">{step.word.hint}</T>}
             {!!step.word.arabic && <T variant="arabic">{step.word.arabic}</T>}
             {!step.word.forms && <SpeakButton filled label="Прослушать" onPress={() => speak(step.word)} />}
@@ -286,9 +293,9 @@ function Lesson({ title, unit, count, tts, make, onMiss, onFinish }: {
       <>
         <T variant="eyebrow">{eyebrow}</T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
-          <Avatar who={who} width={110} height={130} talking={talking} />
+          <Avatar who={who} {...avatarSmall} talking={talking} />
           <Bubble style={[ui.row, { flex: 1, marginBottom: 10, justifyContent: 'space-between' }]}>
-            <Text style={[s.prompt, ug && { color: colors.blue, fontSize: 28 }, ug && ar && s.arBig]}>{ug ? step.word.ug : step.word.ruShort}</Text>
+            <Text style={[s.prompt, ug && { color: colors.blue, fontSize: longText ? 20 : 28 }, ug && ar && s.arBig]}>{ug ? step.word.ug : step.word.ruShort}</Text>
             {ug && !ar && <SpeakButton label="Прослушать" onPress={() => speak(step.word)} />}
           </Bubble>
         </View>
@@ -325,8 +332,8 @@ function Lesson({ title, unit, count, tts, make, onMiss, onFinish }: {
       <>
         <T variant="eyebrow">{eyebrow}</T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
-          <Avatar who={who} width={110} height={130} talking={talking} />
-          <Bubble style={{ flex: 1, marginBottom: 10 }}><Text style={s.prompt}>{step.word.ruShort}</Text></Bubble>
+          <Avatar who={who} {...avatarSmall} talking={talking} />
+          <Bubble style={{ flex: 1, marginBottom: 10 }}><Text style={[s.prompt, longText && s.promptLong]}>{step.word.ruShort}</Text></Bubble>
         </View>
         {ar && (
           // Буквы в слове соединяются, поэтому показываем собранное слово целиком
@@ -371,9 +378,9 @@ function Lesson({ title, unit, count, tts, make, onMiss, onFinish }: {
       <>
         <T variant="eyebrow">Заполни пропуск</T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
-          <Avatar who={who} width={110} height={130} talking={talking} />
+          <Avatar who={who} {...avatarSmall} talking={talking} />
           <Bubble style={{ flex: 1, marginBottom: 10, gap: 6 }}>
-            <Text style={[s.prompt, { color: colors.blue }]}>
+            <Text style={[s.prompt, longText && s.promptLong, { color: colors.blue }]}>
               {step.before ? `${step.before} ` : ''}
               <Text style={s.gapBlank}>{checked ? step.answer : picked ?? '_____'}</Text>
               {step.after ? `${/^[.,!?]/.test(step.after) ? '' : ' '}${step.after}` : ''}
@@ -408,7 +415,7 @@ function Lesson({ title, unit, count, tts, make, onMiss, onFinish }: {
       <>
         <T variant="eyebrow">{listen ? 'Послушай и собери' : 'Переведи на русский'}</T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
-          <Avatar who={who} width={110} height={130} talking={talking} />
+          <Avatar who={who} {...avatarSmall} talking={talking} />
           {listen ? (
             <Bubble style={[ui.row, { flex: 1, marginBottom: 10, gap: 10, justifyContent: 'space-between' }]}>
               <SpeakButton filled label="Прослушать ещё раз" onPress={() => speak(step.word)} />
@@ -420,7 +427,7 @@ function Lesson({ title, unit, count, tts, make, onMiss, onFinish }: {
             </Bubble>
           ) : (
             <Bubble style={[ui.row, { flex: 1, marginBottom: 10, justifyContent: 'space-between' }]}>
-              <Text style={[s.prompt, { color: colors.blue }]}>{step.word.ug}</Text>
+              <Text style={[s.prompt, longText && s.promptLong, { color: colors.blue }]}>{step.word.ug}</Text>
               <SpeakButton label="Прослушать" onPress={() => speak(step.word)} />
             </Bubble>
           )}
@@ -701,6 +708,8 @@ const s = StyleSheet.create({
   translation: { fontFamily: fonts.black, fontSize: 24, color: colors.ink, textAlign: 'center' },
   ruleText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 24, color: colors.ink },
   prompt: { fontFamily: fonts.black, fontSize: 22, color: colors.ink, flexShrink: 1 },
+  promptLong: { fontSize: 19, lineHeight: 25 },
+  wordLong: { fontSize: 23, lineHeight: 29 },
   opts: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   opt: {
     flexGrow: 1, flexBasis: '45%', minHeight: 58, padding: 10, borderWidth: 2, borderColor: colors.line, borderRadius: 14,

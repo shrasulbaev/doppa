@@ -10,6 +10,10 @@ import type { Word } from './types';
 
 const FALLBACK_TALK_MS = 1400;
 let hintShown = false;
+/** Записи, которых нет в хранилище: повторно не грузим, сразу читаем синтезом или анимацией */
+const missing = new Set<string>();
+/** Сколько ждём начала записи, прежде чем считать, что её нет */
+const LOAD_TIMEOUT_MS = 3000;
 
 setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
 
@@ -72,16 +76,30 @@ export function useSpeech() {
     }
   }, [fakeTalk, showToast, tts]);
 
-  // Файла нет в хранилище или сеть недоступна
+  const current = useRef<string | null>(null);
+  const loadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const failed = useCallback(() => {
+    if (!pending.current) return;
+    pending.current = false;
+    if (loadTimer.current) clearTimeout(loadTimer.current);
+    if (current.current) missing.add(current.current);
+    noRecording();
+  }, [noRecording]);
+
+  // Файла нет в хранилище или сеть недоступна. Смотрим каждое обновление статуса,
+  // а не только смену текста ошибки: у второй подряд пропавшей записи текст тот же.
   useEffect(() => {
-    if (status.error && pending.current) {
+    if (!pending.current) return;
+    if (status.error) failed();
+    else if (status.playing) {
       pending.current = false;
-      noRecording();
+      if (loadTimer.current) clearTimeout(loadTimer.current);
     }
-  }, [status.error, noRecording]);
+  }, [status, failed]);
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
+    if (loadTimer.current) clearTimeout(loadTimer.current);
     Speech.stop().catch(() => {});
   }, []);
 
@@ -90,16 +108,23 @@ export function useSpeech() {
     (word: Word | undefined, opts?: { tts?: boolean }) => {
       ttsText.current = opts?.tts && word ? word.ug : null;
       const uri = audioUrl(word?.audio ?? null);
-      if (!uri) {
+      if (!uri || missing.has(uri)) {
         noRecording();
         return;
       }
       pending.current = true;
+      if (loadTimer.current) clearTimeout(loadTimer.current);
+      loadTimer.current = setTimeout(failed, LOAD_TIMEOUT_MS);
+      // Та же запись ещё раз: перематываем в начало и только потом играем, иначе после конца файла тишина
+      if (current.current === uri && status.isLoaded) {
+        player.seekTo(0).catch(() => {}).finally(() => player.play());
+        return;
+      }
+      current.current = uri;
       player.replace({ uri });
-      player.seekTo(0).catch(() => {});
       player.play();
     },
-    [player, noRecording],
+    [player, noRecording, failed, status.isLoaded],
   );
 
   return { speak, talking: status.playing || fallbackTalking || ttsTalking };
