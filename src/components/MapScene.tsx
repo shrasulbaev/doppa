@@ -1,7 +1,7 @@
 // Карта раздела: дорога Шёлкового пути, восьмиугольные плитки уровней и декорации города.
 // Разделы стоят друг под другом, дорога одного переходит в дорогу следующего.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { G, Polygon, SvgXml } from 'react-native-svg';
 
 import { colors, fonts } from '@/lib/theme';
@@ -88,7 +88,11 @@ const signTone = {
   lock: { bg: colors.card, sh: colors.line, fg: colors.muted },
 };
 
-export function MapScene({ levels, states, who, scene, sign, teacher, onOpen }: {
+/**
+ * near — раздел на экране или рядом. Дальние разделы рисуем только фоном нужной высоты:
+ * карта длинная (12 разделов, больше сотни уровней), и iPhone не успевал отрисовать её целиком.
+ */
+export function MapScene({ levels, states, who, scene, sign, teacher, onOpen, near = true }: {
   levels: Level[];
   states: NodeState[];
   who: AvatarId;
@@ -96,8 +100,12 @@ export function MapScene({ levels, states, who, scene, sign, teacher, onOpen }: 
   sign: CitySign;
   teacher?: Teacher;
   onOpen: (level: Level, state: NodeState) => void;
+  near?: boolean;
 }) {
-  const [width, setWidth] = useState(0);
+  // Ширину знаем сразу по экрану, не дожидаясь замера: иначе до замера раздел пустой
+  const screen = useWindowDimensions().width;
+  const [measured, setWidth] = useState(0);
+  const width = measured || screen;
   const { points, height } = layout(levels.length);
   const k = width / W;
   // Золотая дорожка доходит до последнего пройденного или текущего уровня
@@ -105,9 +113,9 @@ export function MapScene({ levels, states, who, scene, sign, teacher, onOpen }: 
 
   return (
     <View
-      style={{ width: '100%', aspectRatio: W / height }}
+      style={{ width: '100%', aspectRatio: W / height, backgroundColor: scene.ground }}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      {width > 0 && (
+      {near && width > 0 && (
         <>
           <SvgXml xml={sceneXml(points, height, current, scene)} width={width} height={height * k} style={StyleSheet.absoluteFill} />
           {levels.map((l, i) => {

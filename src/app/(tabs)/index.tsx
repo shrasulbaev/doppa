@@ -139,9 +139,12 @@ export default function MapTab() {
           : lastSection && cur >= all.length
             ? { index: sec.levels.length - 1, ug: 'Барикалла!', ru: 'молодец!' }
             : undefined;
+        // Целиком рисуем раздел на экране и по одному соседу с каждой стороны
+        const here = Math.max(0, sections.findIndex((x) => x.id === (active ?? curSection)));
         return (
           <View key={sec.id} onLayout={(e) => onSectionLayout(sec.id, e.nativeEvent.layout.y)}>
             <MapScene
+              near={Math.abs(si - here) <= 1}
               levels={sec.levels}
               states={secStates}
               who={progress.avatar}
