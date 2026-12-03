@@ -17,7 +17,7 @@
     "android": {
       "package": "app.doppa.learn",
       "adaptiveIcon": {
-        "backgroundColor": "#4FA0DC",
+        "backgroundColor": "#1B6FC2",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -38,7 +38,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#4FA0DC"
+          "color": "#1B6FC2"
         }
       ],
       [
@@ -46,7 +46,7 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
-          "backgroundColor": "#4FA0DC"
+          "backgroundColor": "#1B6FC2"
         }
       ]
     ],
