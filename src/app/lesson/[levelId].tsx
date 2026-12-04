@@ -15,6 +15,7 @@ import { Bubble, Button, ProgressBar, SpeakButton, T, TopBar, ui } from '@/compo
 import { levelWords } from '@/lib/content';
 import { buildLesson, buildPhraseLesson, checkBuild, checkChoose, isPhrase, levelPhrases, shuffle, starsFor, type Step } from '@/lib/lesson';
 import { REVIEW_ID, buildReview, reviewItems } from '@/lib/review';
+import { buildSentenceLesson, buildWordReview, checkGap, checkTiles } from '@/lib/sentences';
 import { nextHeartIn } from '@/lib/rules';
 import { GLYPHS } from '@/lib/glyphs';
 import { checkTrace, type Pt, type TraceResult } from '@/lib/trace';
@@ -47,14 +48,27 @@ export default function LessonScreen() {
   const level = content.levels.find((l) => l.id === levelId);
   if (!level) return null;
   const phrases = level.kind === 'phrases';
-  const items = phrases ? levelPhrases(level) : levelWords(level, words);
+  const sentences = level.kind === 'sentences';
+  const items = phrases || sentences ? levelPhrases(level) : levelWords(level, words);
+  const count = level.count ? Math.min(level.count, items.length) : items.length;
+  const unit = sentences
+    ? level.review ? 'предложений повторено' : 'новых предложений'
+    : phrases ? 'новых фраз' : level.review ? 'слов повторено' : 'новых слов';
+  const sec = content.sections.find((x) => x.id === level.sectionId);
+  const place = sec ? [sec.city, sec.title.includes('Район') ? sec.title.split(' · ').pop() : null].filter(Boolean).join(' · ') : '';
+  const chips = sentences ? [`${place} · ур. ${level.position}`, 'Текст проверит носитель'] : undefined;
   return (
     <Lesson
       key={level.id}
       title={level.title}
-      unit={phrases ? 'новых фраз' : 'новых слов'}
-      count={items.length}
-      make={() => (phrases ? buildPhraseLesson(level) : buildLesson(items, content.words))}
+      unit={unit}
+      count={count}
+      tts={sentences}
+      chips={chips}
+      make={() => (sentences
+        ? buildSentenceLesson(level)
+        : phrases ? buildPhraseLesson(level)
+          : level.review ? buildWordReview(items, content.words, level.count) : buildLesson(items, content.words))}
       onMiss={(w) => noteMistake(level.id, w.ug)}
       onFinish={(m) => completeLevel(level.id, m)}
     />
@@ -92,6 +106,8 @@ function again(s: Step): Step {
   if (s.kind === 'choose') return { ...s, options: shuffle(s.options) };
   if (s.kind === 'build') return { ...s, tiles: shuffle(s.tiles.map((x) => x.char)).map((char, id) => ({ id, char })) };
   if (s.kind === 'match') return { ...s, left: shuffle(s.left), right: shuffle(s.right) };
+  if (s.kind === 'gap') return { ...s, options: shuffle(s.options) };
+  if (s.kind === 'translate' || s.kind === 'listen') return { ...s, tiles: shuffle(s.tiles.map((x) => x.char)).map((char, id) => ({ id, char })) };
   return s;
 }
 
@@ -102,8 +118,12 @@ function answerText(w: Word): string {
   return AR(w) ? `${w.ruShort} — \u2067${w.ug}\u2069` : `${w.ug} — ${w.ruShort}`;
 }
 
-function Lesson({ title, unit, count, make, onMiss, onFinish }: {
+function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
   title: string;
+  /** Плашки над заданием: где мы на карте и что текст ещё проверит носитель */
+  chips?: string[];
+  /** Уровень предложений: без записи носителя предложение читает синтез речи */
+  tts?: boolean;
   /** Подпись к числу на экране итогов: «новых слов», «новых букв» */
   unit: string;
   count?: number;
@@ -114,11 +134,14 @@ function Lesson({ title, unit, count, make, onMiss, onFinish }: {
   const insets = useSafeAreaInsets();
   const { progress, hearts, loseHeart } = useStore();
   const who: AvatarId = progress?.avatar ?? 'raihan';
-  const { speak, talking } = useSpeech();
+  const { speak: speakRaw, talking } = useSpeech();
+  const speak = (w: Word) => speakRaw(w, { tts });
 
   const [steps, setSteps] = useState<Step[]>(make);
   const [i, setI] = useState(0);
   const [mistakes, setMistakes] = useState(0);
+  /** Сколько ответов подряд без ошибки: от трёх показываем серию */
+  const [combo, setCombo] = useState(0);
   const [checked, setChecked] = useState<null | { ok: boolean; praise: string }>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [built, setBuilt] = useState<number[]>([]);
@@ -129,13 +152,19 @@ function Lesson({ title, unit, count, make, onMiss, onFinish }: {
   const [outOfHearts, setOutOfHearts] = useState(hearts <= 0);
   const [ink, setInk] = useState<Pt[][]>([]);
   const [traced, setTraced] = useState<TraceResult | null>(null);
+  /** Аудирование: показать текст, если не слышно */
+  const [peek, setPeek] = useState(false);
   const introduced = new Set(steps.filter((s) => s.kind === 'intro').map((s) => (s.kind === 'intro' ? s.word.ug : '')));
 
   const step = steps[i];
+  // Длинное предложение: аватар меньше и шрифт мельче, чтобы текст не ломался посреди слова
+  const longText = !!step && 'word' in step && !AR(step.word) && (step.word.ug.length > 22 || step.word.ruShort.length > 22);
+  const avatarSmall = { width: longText ? 76 : 110, height: longText ? 90 : 130 };
 
   // Новое слово сразу проговаривается. У букв арабицы записей нет, их не озвучиваем.
   useEffect(() => {
     if (step?.kind === 'intro' && !step.word.forms) speak(step.word);
+    if (step?.kind === 'listen') speak(step.word);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
 
@@ -150,19 +179,24 @@ function Lesson({ title, unit, count, make, onMiss, onFinish }: {
   function miss(s: Step) {
     setMistakes((m) => m + 1);
     loseHeart();
-    if (s.kind === 'choose' || s.kind === 'build' || s.kind === 'trace') onMiss(s.word);
+    if (s.kind !== 'match' && s.kind !== 'rule' && s.kind !== 'intro') onMiss(s.word);
     setSteps((all) => [...all, again(s)]);
   }
 
   function check() {
-    if (step.kind !== 'choose' && step.kind !== 'build') return;
-    const ok = step.kind === 'choose'
-      ? checkChoose(step, picked ?? '')
-      : checkBuild(step, built.map((id) => step.tiles[id].char));
+    let ok: boolean;
+    if (step.kind === 'choose') ok = checkChoose(step, picked ?? '');
+    else if (step.kind === 'gap') ok = checkGap(step, picked ?? '');
+    else if (step.kind === 'build') ok = checkBuild(step, built.map((id) => step.tiles[id].char));
+    else if (step.kind === 'translate' || step.kind === 'listen') ok = checkTiles(step, built.map((id) => step.tiles[id].char));
+    else return;
     feedback(ok);
-    setChecked({ ok, praise: PRAISE[Math.floor(Math.random() * PRAISE.length)] });
+    const run = ok ? combo + 1 : 0;
+    setCombo(run);
+    const praise = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+    setChecked({ ok, praise: run >= 3 ? `${praise} ${run} подряд!` : praise });
     if (ok) {
-      if (step.kind === 'choose' && step.direction === 'ug-ru') speak(step.word);
+      if ((step.kind === 'choose' && step.direction === 'ug-ru') || step.kind === 'gap' || step.kind === 'translate') speak(step.word);
     } else {
       miss(step);
     }
@@ -181,6 +215,7 @@ function Lesson({ title, unit, count, make, onMiss, onFinish }: {
     setFlash(null);
     setInk([]);
     setTraced(null);
+    setPeek(false);
     if (i + 1 >= steps.length) setResult(onFinish(mistakes));
     else setI(i + 1);
   }
@@ -211,16 +246,20 @@ function Lesson({ title, unit, count, make, onMiss, onFinish }: {
       <>
         <T variant="eyebrow">Правило</T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
-          <Avatar who={who} width={110} height={130} talking={talking} />
+          <Avatar who={who} {...avatarSmall} talking={talking} />
           <Bubble style={{ flex: 1, marginBottom: 10 }}><Text style={s.ruleText}>{step.rule.text}</Text></Bubble>
         </View>
         <Bubble style={{ gap: 10 }}>
-          {step.rule.examples.map((e) => (
-            <View key={e.ug} style={[ui.row, { justifyContent: 'space-between', gap: 12 }]}>
-              <Text style={[s.optText, { color: colors.blue, fontSize: 20, textAlign: 'left' }, step.script === 'arabic' && s.ar]}>{e.ug}</Text>
-              <Text style={[s.optText, { fontSize: 15, flexShrink: 1, textAlign: 'right' }]}>{e.ru}</Text>
-            </View>
-          ))}
+          {step.rule.examples.map((e) => {
+            // Длинный пример (целое предложение) не помещается в строку: перевод ставим под ним
+            const long = e.ug.length + e.ru.length > 30;
+            return (
+              <View key={e.ug} style={long ? { gap: 2 } : [ui.row, { justifyContent: 'space-between', gap: 12 }]}>
+                <Text style={[s.optText, { color: colors.blue, fontSize: long ? 18 : 20, textAlign: 'left', flexShrink: 1 }, step.script === 'arabic' && s.ar]}>{e.ug}</Text>
+                <Text style={[s.optText, { fontSize: 15, flexShrink: 1, textAlign: long ? 'left' : 'right' }, long && { color: colors.muted }]}>{e.ru}</Text>
+              </View>
+            );
+          })}
         </Bubble>
       </>
     );
@@ -232,9 +271,9 @@ function Lesson({ title, unit, count, make, onMiss, onFinish }: {
           {step.word.forms ? 'Новая буква' : AR(step.word) ? 'Читаем арабицей' : step.word.id < 0 ? 'Новая фраза' : 'Новое слово'}
         </T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
-          <Avatar who={who} width={150} height={176} talking={talking} />
+          <Avatar who={who} width={longText ? 90 : 150} height={longText ? 106 : 176} talking={talking} />
           <Bubble style={{ flex: 1, gap: 8, marginBottom: 14 }}>
-            <Text style={[s.wordBig, AR(step.word) && s.arBig]}>{step.word.ug}</Text>
+            <Text style={[s.wordBig, longText && s.wordLong, AR(step.word) && s.arBig]}>{step.word.ug}</Text>
             {!!step.word.hint && <T variant="muted">{step.word.hint}</T>}
             {!!step.word.arabic && <T variant="arabic">{step.word.arabic}</T>}
             {!step.word.forms && <SpeakButton filled label="Прослушать" onPress={() => speak(step.word)} />}
@@ -265,9 +304,9 @@ function Lesson({ title, unit, count, make, onMiss, onFinish }: {
       <>
         <T variant="eyebrow">{eyebrow}</T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
-          <Avatar who={who} width={110} height={130} talking={talking} />
+          <Avatar who={who} {...avatarSmall} talking={talking} />
           <Bubble style={[ui.row, { flex: 1, marginBottom: 10, justifyContent: 'space-between' }]}>
-            <Text style={[s.prompt, ug && { color: colors.blue, fontSize: 28 }, ug && ar && s.arBig]}>{ug ? step.word.ug : step.word.ruShort}</Text>
+            <Text style={[s.prompt, ug && { color: colors.blue, fontSize: longText ? 20 : 28 }, ug && ar && s.arBig]}>{ug ? step.word.ug : step.word.ruShort}</Text>
             {ug && !ar && <SpeakButton label="Прослушать" onPress={() => speak(step.word)} />}
           </Bubble>
         </View>
@@ -304,8 +343,8 @@ function Lesson({ title, unit, count, make, onMiss, onFinish }: {
       <>
         <T variant="eyebrow">{eyebrow}</T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
-          <Avatar who={who} width={110} height={130} talking={talking} />
-          <Bubble style={{ flex: 1, marginBottom: 10 }}><Text style={s.prompt}>{step.word.ruShort}</Text></Bubble>
+          <Avatar who={who} {...avatarSmall} talking={talking} />
+          <Bubble style={{ flex: 1, marginBottom: 10 }}><Text style={[s.prompt, longText && s.promptLong]}>{step.word.ruShort}</Text></Bubble>
         </View>
         {ar && (
           // Буквы в слове соединяются, поэтому показываем собранное слово целиком
@@ -338,6 +377,95 @@ function Lesson({ title, unit, count, make, onMiss, onFinish }: {
                 onPress={() => setBuilt([...built, t.id])}
                 style={[s.tile, used && { opacity: 0 }]}>
                 <Text style={[s.tileText, ar && s.arTile]}>{t.char}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </>
+    );
+    foot = <CheckFoot checked={checked} canCheck={built.length > 0} answer={answerText(step.word)} onCheck={check} onNext={next} />;
+  } else if (step.kind === 'gap') {
+    body = (
+      <>
+        <T variant="eyebrow">Заполни пропуск</T>
+        <View style={[ui.row, { alignItems: 'flex-end' }]}>
+          <Avatar who={who} {...avatarSmall} talking={talking} />
+          <Bubble style={{ flex: 1, marginBottom: 10, gap: 6 }}>
+            <Text style={[s.prompt, longText && s.promptLong, { color: colors.blue }]}>
+              {step.before ? `${step.before} ` : ''}
+              <Text style={s.gapBlank}>{checked ? step.answer : picked ?? '_____'}</Text>
+              {step.after ? `${/^[.,!?]/.test(step.after) ? '' : ' '}${step.after}` : ''}
+            </Text>
+            <T variant="muted" style={{ fontSize: 15 }}>{step.word.ruShort}</T>
+          </Bubble>
+        </View>
+        <View style={s.opts}>
+          {step.options.map((o) => {
+            const sel = picked === o;
+            const good = !!checked && o === step.answer;
+            const bad = !!checked && sel && o !== step.answer;
+            return (
+              <Pressable
+                key={o}
+                accessibilityRole="button"
+                accessibilityState={{ selected: sel, disabled: !!checked }}
+                disabled={!!checked}
+                onPress={() => setPicked(o)}
+                style={[s.opt, sel && s.optSel, good && s.optGood, bad && s.optBad]}>
+                <Text style={[s.optText, { color: colors.blue }, sel && { color: colors.blueDark }, good && { color: colors.okInk }, bad && { color: colors.redDark }]}>{o}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </>
+    );
+    foot = <CheckFoot checked={checked} canCheck={picked !== null} answer={answerText(step.word)} onCheck={check} onNext={next} />;
+  } else if (step.kind === 'translate' || step.kind === 'listen') {
+    const listen = step.kind === 'listen';
+    body = (
+      <>
+        <T variant="eyebrow">{listen ? 'Послушай и собери' : 'Переведи на русский'}</T>
+        <View style={[ui.row, { alignItems: 'flex-end' }]}>
+          <Avatar who={who} {...avatarSmall} talking={talking} />
+          {listen ? (
+            <Bubble style={[ui.row, { flex: 1, marginBottom: 10, gap: 10, justifyContent: 'space-between' }]}>
+              <SpeakButton filled label="Прослушать ещё раз" onPress={() => speak(step.word)} />
+              <Pressable accessibilityRole="button" onPress={() => setPeek(true)} style={{ flexShrink: 1, minHeight: 44, justifyContent: 'center' }}>
+                <Text style={[s.optText, { fontSize: 14, color: peek || checked ? colors.ink : colors.blue, textAlign: 'right' }]}>
+                  {peek || checked ? step.word.ruShort : 'Не слышно? Показать перевод'}
+                </Text>
+              </Pressable>
+            </Bubble>
+          ) : (
+            <Bubble style={[ui.row, { flex: 1, marginBottom: 10, justifyContent: 'space-between' }]}>
+              <Text style={[s.prompt, longText && s.promptLong, { color: colors.blue }]}>{step.word.ug}</Text>
+              <SpeakButton label="Прослушать" onPress={() => speak(step.word)} />
+            </Bubble>
+          )}
+        </View>
+        <View style={s.slots} accessibilityLabel="Ваш ответ">
+          {built.length ? (
+            built.map((id, k) => (
+              <Pressable key={id} accessibilityRole="button" disabled={!!checked} onPress={() => setBuilt(built.filter((_, j) => j !== k))} style={s.tile}>
+                <Text style={s.tileText}>{step.tiles[id].char}</Text>
+              </Pressable>
+            ))
+          ) : (
+            <T variant="muted" style={{ fontSize: 14 }}>Нажимай на слова ниже</T>
+          )}
+        </View>
+        <View style={s.tiles}>
+          {step.tiles.map((t) => {
+            const used = built.includes(t.id);
+            return (
+              <Pressable
+                key={t.id}
+                accessibilityRole="button"
+                accessibilityLabel={t.char}
+                disabled={used || !!checked}
+                onPress={() => setBuilt([...built, t.id])}
+                style={[s.tile, used && { opacity: 0 }]}>
+                <Text style={s.tileText}>{t.char}</Text>
               </Pressable>
             );
           })}
@@ -470,7 +598,14 @@ function Lesson({ title, unit, count, make, onMiss, onFinish }: {
         </View>
       </TopBar>
       {/* Пока пишем пальцем, экран не прокручивается, иначе прокрутка перехватит штрих */}
-      <ScrollView scrollEnabled={step.kind !== 'trace'} contentContainerStyle={[ui.pad, { gap: 16 }]}>{body}</ScrollView>
+      <ScrollView scrollEnabled={step.kind !== 'trace'} contentContainerStyle={[ui.pad, { gap: 16 }]}>
+        {chips && step.kind !== 'rule' && (
+          <View style={s.chips}>
+            {chips.map((c, k) => <Text key={c} style={[s.chip, k > 0 && s.chipNote]} numberOfLines={1}>{c}</Text>)}
+          </View>
+        )}
+        {body}
+      </ScrollView>
       <View style={[ui.foot, { paddingBottom: insets.bottom + 18 }, footTone]}>{foot}</View>
     </View>
   );
@@ -587,10 +722,18 @@ function NoHearts({ who, onExit }: { who: AvatarId; onExit: () => void }) {
 }
 
 const s = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: -6 },
+  chip: {
+    fontFamily: fonts.black, fontSize: 11, letterSpacing: 0.3, color: colors.blue, backgroundColor: '#E2F0FB',
+    borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden',
+  },
+  chipNote: { color: colors.goldInk, backgroundColor: colors.goldTint },
   wordBig: { fontFamily: fonts.black, fontSize: 30, lineHeight: 34, color: colors.blue },
   translation: { fontFamily: fonts.black, fontSize: 24, color: colors.ink, textAlign: 'center' },
   ruleText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 24, color: colors.ink },
   prompt: { fontFamily: fonts.black, fontSize: 22, color: colors.ink, flexShrink: 1 },
+  promptLong: { fontSize: 19, lineHeight: 25 },
+  wordLong: { fontSize: 23, lineHeight: 29 },
   opts: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   opt: {
     flexGrow: 1, flexBasis: '45%', minHeight: 58, padding: 10, borderWidth: 2, borderColor: colors.line, borderRadius: 14,
@@ -612,6 +755,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center',
   },
   tileText: { fontFamily: fonts.black, fontSize: 22, color: colors.ink },
+  gapBlank: { color: colors.redDark, textDecorationLine: 'underline' },
   hearts: { fontFamily: fonts.black, fontSize: 17, color: colors.redDark },
   verdict: { fontFamily: fonts.black, fontSize: 20 },
   footGood: { backgroundColor: colors.okTint, borderColor: colors.okTint },

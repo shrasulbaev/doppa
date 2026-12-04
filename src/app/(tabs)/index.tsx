@@ -1,162 +1,176 @@
-// Карта уроков: Шёлковый путь одной дорогой через все города
+// Главная по макету: Шёлковый путь из 6 городов. Город → районы (Кашгар) или сразу тропинка уровней.
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import {
-  Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance,
-} from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
-import { sceneFor } from '@/components/cityArt';
-import { MapScene, type CitySign, type Teacher } from '@/components/MapScene';
+import { Bar, Hero, PlayIcon } from '@/components/CourseUI';
+import { CheckIcon, LockIcon, StarIcon } from '@/components/icons';
 import { ProverbCard } from '@/components/ProverbCard';
 import { ReviewCard } from '@/components/ReviewCard';
-import { levelStates, type LevelState } from '@/lib/rules';
+import { CITY_INFO, courseMap, type City } from '@/lib/map';
 import { useStore } from '@/lib/store';
 import { colors, fonts } from '@/lib/theme';
-import type { Level, Word } from '@/lib/types';
 
-/** Фраза учителя у текущего уровня: первое слово или предложение из его темы */
-function teacherLine(level: Level, words: Map<number, Word>): Omit<Teacher, 'index'> {
-  const phrase = level.items?.[0];
-  if (phrase) return { ug: phrase.ug, ru: phrase.ru };
-  const word = level.wordIds.map((id) => words.get(id)).find(Boolean);
-  if (!word) return { ug: 'Салам!' };
-  return { ug: word.ug.charAt(0).toUpperCase() + word.ug.slice(1), ru: word.ruShort };
-}
+const ROW = 176;
+const NODE_L = 62;
+const NODE_R = 0.82;
 
 export default function MapTab() {
-  const { content, words, progress, showToast } = useStore();
-  const scroll = useRef<ScrollViewInstance>(null);
-  const chipsScroll = useRef<ScrollViewInstance>(null);
-  // Где начинается каждый город на карте и каждая кнопка в ряду городов
-  const sectionY = useRef<Record<string, number>>({});
-  const chipX = useRef<Record<string, number>>({});
-  const chipsH = useRef(0);
-  const jumped = useRef(false);
-  const [active, setActive] = useState<string | null>(null);
-
-  const sections = content.sections
-    .slice()
-    .sort((a, b) => a.position - b.position)
-    .map((sec) => ({
-      ...sec,
-      levels: content.levels.filter((l) => l.sectionId === sec.id).sort((a, b) => a.position - b.position),
-    }))
-    .filter((s) => s.levels.length);
-  const all = sections.flatMap((s) => s.levels);
-  const { cur, states } = levelStates(all.map((l) => l.id), progress?.levels ?? {}, progress?.unlockAll);
-  const stateOf = new Map<string, LevelState>(all.map((l, i) => [l.id, states[i]]));
-  const curSection = all[cur]?.sectionId ?? sections[sections.length - 1]?.id;
-  const shown = active ?? curSection;
-
-  // Подсвечиваем в ряду кнопку города, который сейчас на экране
-  useEffect(() => {
-    const x = shown ? chipX.current[shown] : undefined;
-    if (x !== undefined) chipsScroll.current?.scrollTo({ x: Math.max(0, x - 20), animated: true });
-  }, [shown]);
-
+  const { content, progress } = useStore();
+  const [width, setWidth] = useState(0);
   if (!progress) return null;
+  const { cities, current } = courseMap(content, progress.levels, progress.unlockAll);
+  const curCity = current?.city ?? cities.length - 1;
+  const passed = cities.filter((c) => c.total > 0 && c.done === c.total).length;
 
-  const jumpTo = (id: string, animated = true) => {
-    const y = sectionY.current[id];
-    if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - chipsH.current), animated });
-  };
-
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const y = e.nativeEvent.contentOffset.y + chipsH.current + 160;
-    let seen = sections[0]?.id;
-    for (const sec of sections) if ((sectionY.current[sec.id] ?? Infinity) <= y) seen = sec.id;
-    if (seen && seen !== active) setActive(seen);
-  };
-
-  // Открываем карту сразу на городе, где сейчас учимся
-  const onSectionLayout = (id: string, y: number) => {
-    sectionY.current[id] = y;
-    if (!jumped.current && id === curSection && sections[0]?.id !== id) {
-      jumped.current = true;
-      requestAnimationFrame(() => jumpTo(id, false));
-    }
-  };
+  // Дорога змейкой: узлы городов по очереди слева и справа
+  const xs = (i: number) => (i % 2 === 0 ? NODE_L : width * NODE_R);
+  const ys = (i: number) => 60 + i * ROW;
+  let road = width ? `M${xs(0)} 0 L${xs(0)} ${ys(0)}` : '';
+  for (let i = 1; i < cities.length && width; i++) {
+    const a = ys(i - 1), b = ys(i);
+    road += ` C${xs(i - 1)} ${a + 80} ${xs(i)} ${b - 80} ${xs(i)} ${b}`;
+  }
+  // «Продолжить» сразу открывает текущий уровень, а не экран города
+  const goTo = current ? cities[current.city].districts[current.district].levels[current.level]?.id : undefined;
+  const doneRoad = width ? road.split(' C').slice(0, curCity + 1).join(' C') : '';
 
   return (
-    <ScrollView
-      ref={scroll}
-      style={{ flex: 1, backgroundColor: colors.meadow }}
-      contentContainerStyle={{ paddingBottom: 24 }}
-      stickyHeaderIndices={[0]}
-      onScroll={onScroll}
-      scrollEventThrottle={64}>
-      <View style={s.chipsBar} onLayout={(e) => { chipsH.current = e.nativeEvent.layout.height; }}>
-        <ScrollView ref={chipsScroll} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
-          {sections.map((sec) => {
-            const on = sec.id === shown;
-            const closed = stateOf.get(sec.levels[0].id) === 'lock';
-            return (
-              <Pressable
-                key={sec.id}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`${sec.city}${closed ? ', закрыт' : ''}`}
-                onLayout={(e) => { chipX.current[sec.id] = e.nativeEvent.layout.x; }}
-                onPress={() => { setActive(sec.id); jumpTo(sec.id); }}
-                style={[s.chip, on && s.chipOn, closed && !on && { opacity: 0.55 }]}>
-                <Text style={[s.chipText, on && { color: '#fff' }]}>{sec.city}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.meadow }} contentContainerStyle={{ paddingBottom: 28 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+        <Hero eyebrow={`Шёлковый путь · ${cities.length} городов`} title="От первых слов до свободной речи"
+          sub={`Город ${curCity + 1} из ${cities.length} · сложность растёт с каждым городом`}>
+          <View style={s.segments}>
+            {cities.map((c, i) => (
+              <View key={c.city} style={[s.segment, { backgroundColor: i < passed || i === curCity ? '#fff' : 'rgba(255,255,255,0.3)' }]} />
+            ))}
+          </View>
+        </Hero>
       </View>
       <ProverbCard />
       <ReviewCard />
-      {sections.map((sec, si) => {
-        const secStates = sec.levels.map((l) => stateOf.get(l.id) ?? 'lock');
-        const curIdx = secStates.indexOf('cur');
-        const openIdx = curIdx >= 0 ? curIdx : secStates.indexOf('open');
-        const allDone = secStates.every((st) => st === 'done');
-        const locked = secStates.every((st) => st === 'lock');
-        const sign: CitySign = allDone
-          ? { eyebrow: `${sec.title} · ${sec.city} пройден`, title: `Барикалла, ${progress.name}!`, tone: 'ok' }
-          : locked
-            ? { eyebrow: `${sec.title} · ${sec.city}`, title: `Откроется после города ${sections[si - 1]?.city ?? ''}`, tone: 'lock' }
-            : {
-              eyebrow: `Шёлковый путь · ${sec.title} · ${sec.city}`,
-              title: `Уровень ${openIdx + 1} из ${sec.levels.length} · ${sec.levels[openIdx].title}`,
-              tone: 'blue',
-            };
-        // Учитель стоит у текущего уровня, а когда пройдено всё — у последнего
-        const lastSection = si === sections.length - 1;
-        const teacher: Teacher | undefined = curIdx >= 0
-          ? { index: curIdx, ...teacherLine(sec.levels[curIdx], words) }
-          : lastSection && cur >= all.length
-            ? { index: sec.levels.length - 1, ug: 'Барикалла!', ru: 'молодец!' }
-            : undefined;
-        return (
-          <View key={sec.id} onLayout={(e) => onSectionLayout(sec.id, e.nativeEvent.layout.y)}>
-            <MapScene
-              levels={sec.levels}
-              states={secStates}
-              who={progress.avatar}
-              scene={sceneFor(sec.city)}
-              sign={sign}
-              teacher={teacher}
-              onOpen={(level, state) => {
-                if (state === 'lock') showToast('Сначала пройди предыдущий уровень');
-                else router.push({ pathname: '/lesson/[levelId]', params: { levelId: level.id } });
-              }}
-            />
-          </View>
-        );
-      })}
+      <View style={{ height: ROW * cities.length + 10, marginTop: 8 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {width > 0 && (
+          <>
+            <Svg width={width} height={ROW * cities.length + 10} style={StyleSheet.absoluteFill}>
+              <Path d={road} fill="none" stroke="#F4DDA9" strokeWidth={26} strokeLinecap="round" />
+              <Path d={road} fill="none" stroke="#fff" strokeWidth={3} strokeDasharray="2 10" strokeLinecap="round" />
+              <Path d={doneRoad} fill="none" stroke={colors.gold} strokeWidth={8} strokeLinecap="round" />
+            </Svg>
+            {cities.map((c, i) => (
+              <CityRow key={c.city} city={c} x={xs(i)} y={ys(i)} width={width} current={i === curCity} goTo={goTo} />
+            ))}
+          </>
+        )}
+      </View>
+      <Text style={s.note}>Новый город открывается после итогового испытания предыдущего</Text>
     </ScrollView>
   );
 }
 
+function openCity(c: City) {
+  router.push({ pathname: '/city/[id]', params: { id: String(c.index) } });
+}
+
+function CityRow({ city: c, x, y, width, current, goTo }: {
+  city: City; x: number; y: number; width: number; current: boolean; goTo?: string;
+}) {
+  const info = CITY_INFO[c.city] ?? { theme: '', lead: '', tagline: '' };
+  const left = x < width / 2;
+  const allDone = c.total > 0 && c.done === c.total;
+  const size = current ? 80 : 70;
+  const tone = allDone ? 'done' : current ? 'cur' : c.locked ? 'lock' : 'open';
+  const nodeBg = { done: colors.ok, cur: colors.blue, lock: '#C3CAD4', open: colors.blue }[tone];
+  const Icon = tone === 'done' ? CheckIcon : tone === 'lock' ? LockIcon : StarIcon;
+  const cardW = width - 40 - size - 12;
+  const districts = c.districts.length;
+  const sub = districts > 1 ? `${districts} районов · ${c.total} уровней` : info.tagline;
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Город ${c.index + 1}: ${c.city}`}
+        onPress={() => openCity(c)}
+        style={[s.node, {
+          left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: size / 2, backgroundColor: nodeBg,
+          shadowColor: tone === 'lock' ? '#A3ACB9' : colors.blueDark,
+        }, current && s.nodeCur]}>
+        <Icon size={current ? 34 : 26} color="#fff" />
+      </Pressable>
+      <View style={[s.card, { width: cardW, top: y - 62, left: left ? x + size / 2 + 12 : 20 }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${c.city}, ${info.theme}, пройдено ${c.done} из ${c.total}`}
+          onPress={() => openCity(c)}
+          style={({ pressed }) => [pressed && { opacity: 0.7 }]}>
+          <Text style={[s.eyebrow, { color: c.locked ? colors.muted : colors.blue }]} numberOfLines={1}>
+            Город {c.index + 1} · {info.theme}
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={s.city}>{c.city}</Text>
+            {c.locked && <Text style={s.soon}>СКОРО</Text>}
+          </View>
+          <Text style={s.sub} numberOfLines={2}>{sub}</Text>
+          {c.locked ? (
+            c.demo.length > 0 && (
+              <View style={s.demo}>
+                <PlayIcon />
+                <Text style={s.demoText}>{c.demo.length} демо-уровня</Text>
+              </View>
+            )
+          ) : (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
+              <Bar value={c.done / Math.max(1, c.total)} color={allDone ? colors.ok : colors.gold} />
+              <Text style={s.count}>{c.done}/{c.total}</Text>
+            </View>
+          )}
+        </Pressable>
+        {current && !c.locked && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => (goTo ? router.push({ pathname: '/lesson/[levelId]', params: { levelId: goTo } }) : openCity(c))}
+            style={({ pressed }) => [s.go, pressed && { transform: [{ translateY: 2 }], shadowOffset: { width: 0, height: 1 } }]}>
+            <Text style={s.goText}>{c.done ? 'ПРОДОЛЖИТЬ' : 'НАЧАТЬ'}</Text>
+          </Pressable>
+        )}
+      </View>
+    </>
+  );
+}
+
 const s = StyleSheet.create({
-  chipsBar: { backgroundColor: colors.card, borderBottomWidth: 2, borderColor: colors.line },
-  chips: { paddingHorizontal: 20, paddingVertical: 10, gap: 8 },
-  chip: {
-    paddingHorizontal: 14, height: 36, borderRadius: 999, backgroundColor: colors.card,
-    alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.line,
+  segments: { flexDirection: 'row', gap: 4, marginTop: 10 },
+  segment: { flex: 1, height: 6, borderRadius: 3 },
+  node: {
+    position: 'absolute', borderWidth: 5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center',
+    shadowOffset: { width: 0, height: 5 }, shadowOpacity: 1, shadowRadius: 0, elevation: 4,
   },
-  chipOn: { backgroundColor: colors.blue, borderColor: colors.blue },
-  chipText: { fontFamily: fonts.black, fontSize: 14, color: colors.ink },
+  nodeCur: { borderColor: colors.gold },
+  card: {
+    position: 'absolute', backgroundColor: colors.card, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12,
+    shadowColor: '#C9D5BF', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3,
+  },
+  eyebrow: { fontFamily: fonts.black, fontSize: 11, letterSpacing: 0.7, textTransform: 'uppercase' },
+  city: { fontFamily: fonts.black, fontSize: 20, color: colors.ink },
+  soon: {
+    fontFamily: fonts.black, fontSize: 11, color: '#8A4B08', backgroundColor: '#FDEBC8', borderRadius: 6,
+    paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden',
+  },
+  sub: { fontFamily: fonts.bold, fontSize: 13, color: colors.muted },
+  count: { fontFamily: fonts.black, fontSize: 12, color: colors.muted },
+  demo: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 8,
+    borderWidth: 2, borderColor: colors.blue, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5,
+  },
+  demoText: { fontFamily: fonts.black, fontSize: 13, color: colors.blue },
+  go: {
+    marginTop: 10, backgroundColor: colors.red, borderRadius: 12, paddingVertical: 9, alignItems: 'center',
+    shadowColor: colors.redDark, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3,
+  },
+  goText: { fontFamily: fonts.black, fontSize: 14, letterSpacing: 0.6, color: '#fff' },
+  note: {
+    marginHorizontal: 16, marginTop: 4, backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: 12, padding: 10,
+    fontFamily: fonts.bold, fontSize: 12, color: colors.muted, textAlign: 'center',
+  },
 });

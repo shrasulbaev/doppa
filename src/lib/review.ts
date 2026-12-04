@@ -29,7 +29,7 @@ export function resolveMistake(key: string, course: Course): ReviewItem | null {
   }
   const level = course.levels.find((l) => l.id === levelId);
   if (!level) return null;
-  if (level.kind === 'phrases') {
+  if (level.kind === 'phrases' || level.kind === 'sentences') {
     const items = levelPhrases(level);
     const word = items.find((w) => w.ug === ug);
     return word ? { key, levelId, word, pool: items } : null;

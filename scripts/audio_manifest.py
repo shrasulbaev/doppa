@@ -84,7 +84,8 @@ def main() -> None:
             phrase_rows[key]["where"].append(where)
 
     for level in course["levels"]:
-        if level.get("kind") != "phrases":
+        # Повторения и испытания собраны из тех же предложений, их записи уже есть
+        if level.get("kind") not in ("phrases", "sentences") or level.get("review"):
             continue
         rule = level.get("rule") or {}
         for ex in rule.get("examples", []):
