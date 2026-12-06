@@ -32,3 +32,9 @@ export async function scheduleReminders(plan: Planned[]): Promise<void> {
     // Уведомления не главное: если что-то пошло не так, приложение работает дальше
   }
 }
+
+/** Убирает все запланированные уведомления: после удаления прогресса напоминать некому. */
+export async function cancelReminders(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
+}

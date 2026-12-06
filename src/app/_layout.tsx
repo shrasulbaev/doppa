@@ -9,7 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import proverbs from '../../content/proverbs.json';
 import { Toast } from '@/components/ui';
-import { scheduleReminders } from '@/lib/notify';
+import { cancelReminders, scheduleReminders } from '@/lib/notify';
 import { planReminders } from '@/lib/reminders';
 import { currentStreak } from '@/lib/rules';
 import { StoreProvider, useStore } from '@/lib/store';
@@ -41,7 +41,10 @@ function Root() {
   const lastActiveOn = progress?.lastActiveOn ?? null;
   const streak = progress ? currentStreak(progress, new Date()) : 0;
   useEffect(() => {
-    if (!avatar) return;
+    if (!avatar) {
+      cancelReminders();
+      return;
+    }
     scheduleReminders(planReminders({ now: new Date(), proverbs, lastActiveOn, streak, teacher: avatarNames[avatar] }));
   }, [avatar, lastActiveOn, streak]);
 
@@ -62,6 +65,7 @@ function Root() {
           <Stack.Screen name="story/[id]" />
           <Stack.Screen name="profile" />
         </Stack.Protected>
+        <Stack.Screen name="privacy" />
       </Stack>
       <Toast />
     </View>

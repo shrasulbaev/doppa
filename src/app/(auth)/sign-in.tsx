@@ -120,6 +120,12 @@ export default function SignIn() {
         <View style={{ flex: 1 }} />
         <View style={{ gap: 12 }}>
           <Button title={busy ? 'Отправляем…' : 'Получить код'} onPress={send} disabled={busy} />
+          <T variant="muted" style={{ fontSize: 12, textAlign: 'center' }}>
+            Продолжая, вы соглашаетесь с{' '}
+            <Text accessibilityRole="link" onPress={() => router.push('/privacy')} style={{ color: colors.blueDark, textDecorationLine: 'underline' }}>
+              политикой конфиденциальности
+            </Text>
+          </T>
           {testAuth && (
             <>
               <T variant="muted" style={{ fontSize: 12, textAlign: 'center' }}>

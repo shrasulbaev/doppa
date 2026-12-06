@@ -1,6 +1,6 @@
-// Профиль: статистика, смена учителя, выход
+// Профиль: статистика, смена учителя, выход, удаление аккаунта
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
@@ -8,14 +8,35 @@ import { Bubble, Button, T, TopBar, ui } from '@/components/ui';
 import { currentStreak } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { isDemo, testAuth } from '@/lib/supabase';
+import { SUPPORT_EMAIL } from '@/lib/legal';
 import { avatarNames, colors, fonts } from '@/lib/theme';
 
 export default function Profile() {
   const insets = useSafeAreaInsets();
-  const { progress, content, session, update, signOut } = useStore();
+  const { progress, content, session, update, signOut, deleteAccount, showToast } = useStore();
   if (!progress) return null;
   const other = progress.avatar === 'alim' ? 'raihan' : 'alim';
   const account = session?.user.email || session?.user.phone;
+
+  async function remove() {
+    const error = await deleteAccount();
+    if (error) showToast(error);
+  }
+
+  function confirmRemove() {
+    const title = session ? 'Удалить аккаунт?' : 'Удалить прогресс?';
+    const text = session
+      ? 'Аккаунт, имя и весь прогресс удалятся с сервера и с этого телефона. Вернуть их будет нельзя.'
+      : 'Имя и весь прогресс удалятся с этого телефона. Вернуть их будет нельзя.';
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm?.(`${title}\n${text}`)) remove();
+      return;
+    }
+    Alert.alert(title, text, [
+      { text: 'Отмена', style: 'cancel' },
+      { text: 'Удалить', style: 'destructive', onPress: remove },
+    ]);
+  }
 
   return (
     <View style={[ui.screen, { paddingTop: insets.top }]}>
@@ -48,7 +69,12 @@ export default function Profile() {
             onPress={() => update((p) => ({ ...p, unlockAll: !p.unlockAll }))}
           />
         )}
-        <Button variant="ghost" color={colors.redDark} title="Выйти" onPress={signOut} />
+        <Button variant="ghost" title="Конфиденциальность" onPress={() => router.push('/privacy')} />
+        {!!session && <Button variant="ghost" color={colors.redDark} title="Выйти" onPress={signOut} />}
+        <Button variant="ghost" color={colors.redDark} title={session ? 'Удалить аккаунт' : 'Удалить прогресс'} onPress={confirmRemove} />
+        {!!SUPPORT_EMAIL && (
+          <T variant="muted" style={{ fontSize: 13, textAlign: 'center' }}>Вопросы и помощь: {SUPPORT_EMAIL}</T>
+        )}
       </ScrollView>
     </View>
   );
