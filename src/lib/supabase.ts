@@ -24,6 +24,9 @@ export const isDemo = supabase === null;
 export const testAuth = isDemo || process.env.EXPO_PUBLIC_TEST_AUTH === '1';
 export const TEST_CODE = '000000';
 
+/** Вход по телефону показываем, только когда в Supabase подключён SMS-провайдер: EXPO_PUBLIC_AUTH_PHONE=1 */
+export const phoneAuth = process.env.EXPO_PUBLIC_AUTH_PHONE === '1';
+
 /** Публичная ссылка на запись слова в хранилище Supabase (бакет audio). */
 export function audioUrl(file: string | null): string | null {
   if (!url || !file) return null;
