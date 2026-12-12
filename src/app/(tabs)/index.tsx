@@ -116,7 +116,7 @@ function CityRow({ city: c, x, y, width, current, goTo }: {
             c.demo.length > 0 && (
               <View style={s.demo}>
                 <PlayIcon />
-                <Text style={s.demoText}>{c.demo.length} демо-уровня</Text>
+                <Text style={s.demoText}>{c.demo.length} {plural(c.demo.length, 'уровень открыт', 'уровня открыты', 'уровней открыто')}</Text>
               </View>
             )
           ) : (
@@ -174,3 +174,10 @@ const s = StyleSheet.create({
     fontFamily: fonts.bold, fontSize: 12, color: colors.muted, textAlign: 'center',
   },
 });
+
+function plural(n: number, one: string, few: string, many: string): string {
+  const d = n % 10, h = n % 100;
+  if (d === 1 && h !== 11) return one;
+  if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return few;
+  return many;
+}

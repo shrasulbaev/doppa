@@ -36,7 +36,7 @@ npx eas-cli@latest build --platform ios
 
 Тестовый вход: пока в `.env` стоит `EXPO_PUBLIC_TEST_AUTH=1`, письма и SMS не отправляются, подходит код `000000`, прогресс хранится на устройстве.
 
-Вход по почте: в Authentication → Email Templates → Magic Link замените ссылку на код `{{ .Token }}`, чтобы письмо приходило с 6 цифрами. Встроенная почта Supabase пишет только адресам участников организации и не чаще пары писем в час; для реальных учеников подключите свой SMTP (Authentication → SMTP Settings). Вход по телефону: Authentication → Providers → Phone, нужен SMS-провайдер, например Twilio.
+Вход по почте: в Authentication → Email Templates → Magic Link вставьте шаблон из `supabase/templates/magic_link.html`, чтобы письмо приходило с кодом из 6 цифр. Встроенная почта Supabase пишет только адресам участников организации и не чаще пары писем в час; для реальных учеников подключите свой SMTP (Authentication → SMTP Settings). Вход по телефону: Authentication → Providers → Phone, нужен SMS-провайдер, например Twilio; после этого добавьте в `.env` строку `EXPO_PUBLIC_AUTH_PHONE=1`, иначе в приложении только вход по почте.
 
 ## Контент
 

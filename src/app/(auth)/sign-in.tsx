@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { Bubble, Button, ProgressBar, T, TopBar, ui } from '@/components/ui';
 import { newProgress, useStore } from '@/lib/store';
-import { supabase, testAuth } from '@/lib/supabase';
+import { phoneAuth, supabase, testAuth } from '@/lib/supabase';
 import { colors, fonts } from '@/lib/theme';
 
 type Mode = 'phone' | 'email';
@@ -15,7 +15,7 @@ type Mode = 'phone' | 'email';
 export default function SignIn() {
   const insets = useSafeAreaInsets();
   const { startProgress } = useStore();
-  const [mode, setMode] = useState<Mode>('phone');
+  const [mode, setMode] = useState<Mode>(phoneAuth ? 'phone' : 'email');
   const [code, setCode] = useState('+7');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -55,7 +55,7 @@ export default function SignIn() {
           </Bubble>
         </View>
 
-        <View style={s.seg} accessibilityRole="tablist">
+        {phoneAuth && <View style={s.seg} accessibilityRole="tablist">
           {(['phone', 'email'] as const).map((m) => (
             <Pressable
               key={m}
@@ -66,7 +66,7 @@ export default function SignIn() {
               <Text style={[s.segText, mode === m && { color: colors.blueDark }]}>{m === 'phone' ? 'Телефон' : 'Почта'}</Text>
             </Pressable>
           ))}
-        </View>
+        </View>}
 
         {mode === 'phone' ? (
           <View style={{ gap: 8 }}>
@@ -120,6 +120,12 @@ export default function SignIn() {
         <View style={{ flex: 1 }} />
         <View style={{ gap: 12 }}>
           <Button title={busy ? 'Отправляем…' : 'Получить код'} onPress={send} disabled={busy} />
+          <T variant="muted" style={{ fontSize: 12, textAlign: 'center' }}>
+            Продолжая, вы соглашаетесь с{' '}
+            <Text accessibilityRole="link" onPress={() => router.push('/privacy')} style={{ color: colors.blueDark, textDecorationLine: 'underline' }}>
+              политикой конфиденциальности
+            </Text>
+          </T>
           {testAuth && (
             <>
               <T variant="muted" style={{ fontSize: 12, textAlign: 'center' }}>

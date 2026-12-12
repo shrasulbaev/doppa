@@ -116,7 +116,7 @@ function CyrillicAlphabet() {
               <Text style={s.kind}>{letter.uyghur ? 'Уйгурская буква' : 'Как в русском'}</Text>
               <T variant="arabic" style={{ fontSize: 24 }}>{letter.arabic}</T>
             </View>
-            {example ? (
+            {example && (
               <View style={[ui.row, { justifyContent: 'space-between' }]}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.word}>{example.ug}</Text>
@@ -124,8 +124,6 @@ function CyrillicAlphabet() {
                 </View>
                 <SpeakButton label={`Прослушать ${example.ug}`} onPress={() => speak(example)} />
               </View>
-            ) : (
-              <T variant="muted">Пример добавим позже</T>
             )}
           </View>
         </View>
