@@ -92,6 +92,8 @@ type Store = {
   completeReview: () => { gain: number };
   completeStory: (storyId: string) => boolean;
   signOut: () => Promise<void>;
+  /** Удалить аккаунт на сервере (если есть) и весь прогресс на устройстве. Возвращает текст ошибки или null. */
+  deleteAccount: () => Promise<string | null>;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -199,6 +201,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         if (supabase) await supabase.auth.signOut();
         save(null);
+      },
+      deleteAccount: async () => {
+        const s = sessionRef.current;
+        if (supabase && s) {
+          const { error } = await supabase.rpc('delete_account');
+          if (error) return 'Не получилось удалить аккаунт. Проверьте интернет и попробуйте ещё раз.';
+          await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        }
+        try {
+          localStorage.clear();
+        } catch {}
+        save(null);
+        return null;
       },
     };
   }, [ready, content, session, progress, toast, now, showToast, update, save]);

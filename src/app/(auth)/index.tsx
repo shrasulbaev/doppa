@@ -35,8 +35,9 @@ export default function Welcome() {
           <T variant="muted" style={{ textAlign: 'center' }}>Пять минут в день: слова, буквы, история и голоса носителей.</T>
         </View>
         <View style={{ gap: 12 }}>
-          <Button title="Начать" onPress={() => router.push('/sign-in')} />
-          <Button title="У меня уже есть аккаунт" variant="ghost" onPress={() => router.push('/sign-in')} />
+          {/* Учиться можно без регистрации (App Store, правило 5.1.1): аккаунт нужен только для переноса прогресса */}
+          <Button title="Начать" onPress={() => router.push('/avatar')} />
+          <Button title="Войти в аккаунт" variant="ghost" onPress={() => router.push('/sign-in')} />
         </View>
       </View>
     </ScrollView>
