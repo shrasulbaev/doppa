@@ -85,6 +85,18 @@ export type Course = {
   stories: Story[];
 };
 
+/** Счёт одного дня для цели дня и лимита повторов */
+export type DayStats = {
+  /** YYYY-MM-DD по местному времени */
+  date: string;
+  /** Абрикосов заработано сегодня */
+  earned: number;
+  /** Повторов сегодня (за первые несколько дают абрикосы) */
+  repeats: number;
+  /** Цель дня уже выполнена и бонус выдан */
+  goal: boolean;
+};
+
 export type Progress = {
   name: string;
   avatar: AvatarId;
@@ -99,6 +111,8 @@ export type Progress = {
   stories: Record<string, { completedAt: string }>;
   /** Ошибки для «Работы над ошибками»: ключ «уровень|слово» → когда ошиблись (мс) */
   mistakes?: Record<string, number>;
+  /** Сегодняшний счёт: цель дня и лимит повторов. Хранится только на устройстве. */
+  day?: DayStats;
   /** Тестовая учётка: открыты все уровни */
   unlockAll?: boolean;
 };
