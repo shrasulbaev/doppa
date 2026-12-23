@@ -1,20 +1,31 @@
 // Верхняя панель вкладок: логотип, пиала (серия), абрикосы (опыт), аватар-профиль.
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { currentStreak } from '@/lib/rules';
+import { HEART_PRICE, MAX_HEARTS, STREAK_WEEK, STREAK_WEEK_BONUS, currentStreak } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors, fonts } from '@/lib/theme';
 import { avatarImages } from './Avatar';
 import { ApricotIcon, LogoIcon, PialaIcon, PomegranateIcon } from './icons';
 
 export function AppHeader() {
-  const { progress, hearts, showToast } = useStore();
+  const { progress, hearts, showToast, buyHeart } = useStore();
   const insets = useSafeAreaInsets();
   if (!progress) return null;
   const streak = currentStreak(progress, new Date());
+  const xp = progress.xp;
+
+  function offerHeart() {
+    const about = 'Гранаты — это жизни. За ошибку отдаёшь один, за полчаса вырастает новый.';
+    if (hearts >= MAX_HEARTS) return showToast(about);
+    if (xp < HEART_PRICE) return showToast(`${about} Гранат можно купить за ${HEART_PRICE} абрикосов.`);
+    Alert.alert('Купить гранат?', `${about}\n\nГранат стоит ${HEART_PRICE} абрикосов, у тебя ${xp}.`, [
+      { text: 'Не сейчас', style: 'cancel' },
+      { text: `Купить за ${HEART_PRICE}`, onPress: () => buyHeart() && showToast('Гранат куплен!') },
+    ]);
+  }
   return (
     <View style={[s.wrap, { paddingTop: insets.top + 10 }]}>
       <View style={s.brand}>
@@ -27,21 +38,21 @@ export function AppHeader() {
           color={colors.blueDark}
           value={streak}
           icon={<PialaIcon />}
-          onPress={() => showToast('Пиала — твоя серия: сколько дней подряд ты занимаешься.')}
+          onPress={() => showToast(`Пиала — твоя серия: сколько дней подряд ты занимаешься. Каждые ${STREAK_WEEK} дней — ещё ${STREAK_WEEK_BONUS} абрикосов.`)}
         />
         <Stat
           label={`Гранатов: ${hearts}`}
           color={colors.redDark}
           value={hearts}
           icon={<PomegranateIcon />}
-          onPress={() => showToast('Гранаты — это жизни. За ошибку отдаёшь один, за полчаса вырастает новый.')}
+          onPress={() => offerHeart()}
         />
         <Stat
           label={`Опыт: ${progress.xp} абрикосов`}
           color={colors.apricotInk}
           value={progress.xp}
           icon={<ApricotIcon />}
-          onPress={() => showToast('Абрикосы — это опыт: 20 за новый уровень, 5 за повтор и за историю.')}
+          onPress={() => showToast(`Абрикосы: 20 за новый уровень, 5 за повтор и историю, +5 без ошибок. Их можно обменять на гранат (${HEART_PRICE}).`)}
         />
         <Pressable
           accessibilityRole="button"
