@@ -1,9 +1,18 @@
 // Уровни предложений: сборка предложения из слов, пропуск, перевод на русский и аудирование.
 // Без React и сети, чтобы легко тестировать.
 import { buildSteps, levelPhrases, prepare, shuffle, type Rng, type Step } from './lesson.ts';
+import { VOICE_ENABLED } from './features.ts';
 import type { Level, SentenceTask, Word } from './types';
 
 export const SENTENCE_TASKS: SentenceTask[] = ['build', 'gap', 'translate', 'listen'];
+
+/** Виды заданий уровня. Без голоса аудирование убираем; если не осталось ничего, собираем и переводим. */
+export function levelTasks(level: Level, voice: boolean = VOICE_ENABLED): SentenceTask[] {
+  const all = level.tasks?.length ? level.tasks : SENTENCE_TASKS;
+  if (voice) return all;
+  const text = all.filter((k) => k !== 'listen');
+  return text.length ? text : ['build', 'translate'];
+}
 
 /** Слова предложения без знаков препинания и заглавных букв: так их сравниваем и раскладываем по плиткам */
 export function tokens(text: string): string[] {
@@ -91,10 +100,10 @@ function canGap(word: Word): boolean {
  * и закрепляется двумя разными заданиями; виды заданий идут по кругу.
  * Повторение и испытание: без знакомства, по два задания на предложение вперемешку.
  */
-export function buildSentenceLesson(level: Level, rng: Rng = Math.random): Step[] {
+export function buildSentenceLesson(level: Level, rng: Rng = Math.random, voice: boolean = VOICE_ENABLED): Step[] {
   const all = levelPhrases(level);
   const items = level.count && level.count < all.length ? shuffle(all, rng).slice(0, level.count) : all;
-  const kinds = level.tasks?.length ? level.tasks : SENTENCE_TASKS;
+  const kinds = levelTasks(level, voice);
   const pick = (word: Word, k: number): Step => {
     const kind = kinds[k % kinds.length];
     // Если пропуск сделать не из чего, собираем предложение

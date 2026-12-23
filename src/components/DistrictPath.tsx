@@ -23,7 +23,7 @@ export function DistrictPath({ city, district: d, index, last }: { city: City; d
   const curIdx = st.indexOf('cur');
   const openIdx = curIdx >= 0 ? curIdx : Math.max(0, st.indexOf('open'));
   const many = city.districts.length > 1;
-  const name = many ? `${city.city} · ${d.title}` : city.locked ? `${city.city} · демо-уровни открыты` : city.city;
+  const name = many ? `${city.city} · ${d.title}` : city.locked ? `${city.city} · первые уровни открыты` : city.city;
   const prev = city.districts[index - 1];
   const sign: CitySign = d.done === d.levels.length
     ? { eyebrow: `${name} пройден`, title: `Барикалла, ${progress.name}!`, tone: 'ok' }
@@ -45,7 +45,7 @@ export function DistrictPath({ city, district: d, index, last }: { city: City; d
       sign={sign}
       teacher={teacher}
       onOpen={(level, state) => {
-        if (state === 'lock') showToast(city.locked && !isDemoLevel(level.id) ? 'Этот город скоро откроется. Попробуй демо-уровни' : 'Сначала пройди предыдущий уровень');
+        if (state === 'lock') showToast(city.locked && !isDemoLevel(level.id) ? 'Этот город скоро откроется. Попробуй первые уровни' : 'Сначала пройди предыдущий уровень');
         else router.push({ pathname: '/lesson/[levelId]', params: { levelId: level.id } });
       }}
     />

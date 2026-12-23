@@ -5,9 +5,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Bar, Hero, PlayIcon } from '@/components/CourseUI';
+import { DailyGoal } from '@/components/DailyGoal';
 import { CheckIcon, LockIcon, StarIcon } from '@/components/icons';
 import { ProverbCard } from '@/components/ProverbCard';
 import { ReviewCard } from '@/components/ReviewCard';
+import { StreakRescueCard } from '@/components/StreakRescueCard';
 import { CITY_INFO, courseMap, type City } from '@/lib/map';
 import { useStore } from '@/lib/store';
 import { colors, fonts } from '@/lib/theme';
@@ -48,6 +50,8 @@ export default function MapTab() {
           </View>
         </Hero>
       </View>
+      <StreakRescueCard />
+      <DailyGoal card />
       <ProverbCard />
       <ReviewCard />
       <View style={{ height: ROW * cities.length + 10, marginTop: 8 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
@@ -116,7 +120,7 @@ function CityRow({ city: c, x, y, width, current, goTo }: {
             c.demo.length > 0 && (
               <View style={s.demo}>
                 <PlayIcon />
-                <Text style={s.demoText}>{c.demo.length} демо-уровня</Text>
+                <Text style={s.demoText}>{c.demo.length} {plural(c.demo.length, 'уровень открыт', 'уровня открыты', 'уровней открыто')}</Text>
               </View>
             )
           ) : (
@@ -174,3 +178,10 @@ const s = StyleSheet.create({
     fontFamily: fonts.bold, fontSize: 12, color: colors.muted, textAlign: 'center',
   },
 });
+
+function plural(n: number, one: string, few: string, many: string): string {
+  const d = n % 10, h = n % 100;
+  if (d === 1 && h !== 11) return one;
+  if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return few;
+  return many;
+}

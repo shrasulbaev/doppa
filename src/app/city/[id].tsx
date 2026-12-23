@@ -27,7 +27,7 @@ export default function CityScreen() {
           <Hero
             eyebrow={`Город ${city.index + 1} из ${cities.length}${info ? ` · ${info.theme}` : ''}`}
             title={city.city}
-            sub={city.locked ? 'Город скоро откроется. Демо-уровни уже доступны' : info?.tagline}
+            sub={city.locked ? 'Город скоро откроется. Первые уровни уже доступны' : info?.tagline}
             right={<Ring done={city.done} total={city.total} />}>
             <View style={{ flexDirection: 'row', marginTop: 8 }}>
               <Bar value={city.done / Math.max(1, city.total)} color="#fff" track="rgba(255,255,255,0.3)" />
