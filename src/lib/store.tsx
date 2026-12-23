@@ -7,11 +7,13 @@ import { bundled, fetchRemoteContent, readCachedContent, wordMap } from './conte
 import { starsFor } from './lesson';
 import { mistakeKey } from './review';
 import { isWritingLevel } from './writing';
-import { MAX_HEARTS, XP_FIRST_PASS, XP_REPEAT, XP_STORY, bumpStreak, heartsNow } from './rules';
+import { MAX_HEARTS, buyHeart, heartsNow, repairStreak, reward, type Reward } from './rules';
 import { supabase } from './supabase';
 import type { AvatarId, Course, Progress, Word } from './types';
 
 const PROGRESS_KEY = 'doppa.progress.v1';
+/** Для расчёта награды, пока прогресса нет (на деле урок без прогресса не открывается) */
+const NO_PROGRESS = { xp: 0, streak: 0, lastActiveOn: null };
 
 function readProgress(): Progress | null {
   try {
@@ -84,14 +86,21 @@ type Store = {
   startProgress: (p: Progress) => void;
   update: (fn: (p: Progress) => Progress) => void;
   loseHeart: () => void;
-  completeLevel: (levelId: string, mistakes: number) => { stars: number; gain: number };
+  completeLevel: (levelId: string, mistakes: number) => { stars: number; reward: Reward };
   /** Запомнить ошибку для «Работы над ошибками» */
   noteMistake: (levelId: string, ug: string) => void;
   /** Слово исправлено: убрать из «Работы над ошибками» */
   clearMistake: (key: string) => void;
-  completeReview: () => { gain: number };
-  completeStory: (storyId: string) => boolean;
+  completeReview: (mistakes: number) => { reward: Reward };
+  /** Награда за первую прочитанную историю или null, если её уже читали */
+  completeStory: (storyId: string) => Reward | null;
+  /** Купить гранат за абрикосы. false, если не хватает абрикосов или гранаты полные. */
+  buyHeart: () => boolean;
+  /** Спасти серию за абрикосы после одного пропущенного дня. */
+  repairStreak: () => boolean;
   signOut: () => Promise<void>;
+  /** Удалить аккаунт на сервере (если есть) и весь прогресс на устройстве. Возвращает текст ошибки или null. */
+  deleteAccount: () => Promise<string | null>;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -161,18 +170,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }),
       completeLevel: (levelId, mistakes) => {
         const stars = starsFor(mistakes);
-        const first = !progress?.levels[levelId];
-        const gain = first ? XP_FIRST_PASS : XP_REPEAT;
+        const cur = readProgress() ?? progress;
+        const kind = cur?.levels[levelId] ? 'repeat' : 'new';
+        const now = new Date();
+        const r = reward(cur ?? NO_PROGRESS, now, kind, mistakes).reward;
         update((p) => ({
           ...p,
-          ...bumpStreak(p, new Date()),
-          xp: p.xp + gain,
+          ...reward(p, now, p.levels[levelId] ? 'repeat' : 'new', mistakes).patch,
           levels: {
             ...p.levels,
-            [levelId]: { stars: Math.max(stars, p.levels[levelId]?.stars ?? 0), completedAt: new Date().toISOString() },
+            [levelId]: { stars: Math.max(stars, p.levels[levelId]?.stars ?? 0), completedAt: now.toISOString() },
           },
         }));
-        return { stars, gain };
+        return { stars, reward: r };
       },
       noteMistake: (levelId, ug) =>
         update((p) => ({ ...p, mistakes: { ...p.mistakes, [mistakeKey(levelId, ug)]: Date.now() } })),
@@ -182,23 +192,55 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const { [key]: _gone, ...rest } = p.mistakes;
           return { ...p, mistakes: rest };
         }),
-      completeReview: () => {
-        update((p) => ({ ...p, ...bumpStreak(p, new Date()), xp: p.xp + XP_REPEAT }));
-        return { gain: XP_REPEAT };
+      completeReview: (mistakes) => {
+        const now = new Date();
+        const cur = readProgress() ?? progress;
+        const r = reward(cur ?? NO_PROGRESS, now, 'repeat', mistakes).reward;
+        update((p) => ({ ...p, ...reward(p, now, 'repeat', mistakes).patch }));
+        return { reward: r };
       },
       completeStory: (storyId) => {
-        if (!progress || progress.stories[storyId]) return false;
+        const cur = readProgress() ?? progress;
+        if (!cur || cur.stories[storyId]) return null;
+        const now = new Date();
+        const r = reward(cur, now, 'story', null).reward;
         update((p) => ({
           ...p,
-          ...bumpStreak(p, new Date()),
-          xp: p.xp + XP_STORY,
-          stories: { ...p.stories, [storyId]: { completedAt: new Date().toISOString() } },
+          ...reward(p, now, 'story', null).patch,
+          stories: { ...p.stories, [storyId]: { completedAt: now.toISOString() } },
         }));
+        return r;
+      },
+      buyHeart: () => {
+        const cur = readProgress() ?? progress;
+        const next = cur && buyHeart(cur, Date.now());
+        if (!next) return false;
+        update((p) => ({ ...p, ...(buyHeart(p, Date.now()) ?? {}) }));
+        setNow(Date.now());
+        return true;
+      },
+      repairStreak: () => {
+        const cur = readProgress() ?? progress;
+        if (!cur || !repairStreak(cur, new Date())) return false;
+        update((p) => ({ ...p, ...(repairStreak(p, new Date()) ?? {}) }));
         return true;
       },
       signOut: async () => {
         if (supabase) await supabase.auth.signOut();
         save(null);
+      },
+      deleteAccount: async () => {
+        const s = sessionRef.current;
+        if (supabase && s) {
+          const { error } = await supabase.rpc('delete_account');
+          if (error) return 'Не получилось удалить аккаунт. Проверьте интернет и попробуйте ещё раз.';
+          await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        }
+        try {
+          localStorage.clear();
+        } catch {}
+        save(null);
+        return null;
       },
     };
   }, [ready, content, session, progress, toast, now, showToast, update, save]);

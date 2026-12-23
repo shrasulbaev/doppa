@@ -2,24 +2,39 @@
 // если подключён Supabase, свежая версия подтягивается из базы.
 import course from '../../content/course.json';
 import dictionary from '../../content/dictionary.json';
+import { VOICE_ENABLED } from './features';
 import { supabase } from './supabase';
 import type { Course, Level, Story, Word } from './types';
 
 const CACHE_KEY = 'doppa.content.v1';
-const LEVEL_KINDS = ['words', 'phrases'];
+const LEVEL_KINDS = ['words', 'phrases', 'sentences'];
+
+/** Без голоса уровень «Аудирование» состоит из текстовых заданий, поэтому и называем его иначе */
+function textOnlyTitles(levels: Level[]): Level[] {
+  if (VOICE_ENABLED) return levels;
+  return levels.map((l) => (l.title === 'Аудирование' ? { ...l, title: 'Собери и переведи' } : l));
+}
 
 export const bundled: Course = {
   words: dictionary as Word[],
   sections: course.sections,
-  levels: course.levels as Level[],
+  levels: textOnlyTitles(course.levels as Level[]),
   letters: course.letters,
   stories: course.stories as Story[],
 };
 
+/**
+ * Карта (разделы и уровни) всегда из сборки: новые города, районы и уровни предложений
+ * появляются вместе с версией приложения. Из базы и кэша берём слова, алфавит и истории.
+ */
+function withBundledMap(c: Course): Course {
+  return { ...c, sections: bundled.sections, levels: bundled.levels };
+}
+
 export function readCachedContent(): Course | null {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    return raw ? (JSON.parse(raw) as Course) : null;
+    return raw ? withBundledMap(JSON.parse(raw) as Course) : null;
   } catch {
     return null;
   }
@@ -58,7 +73,7 @@ export async function fetchRemoteContent(): Promise<Course | null> {
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify(next));
   } catch {}
-  return next;
+  return withBundledMap(next);
 }
 
 export function wordMap(c: Course): Map<number, Word> {
