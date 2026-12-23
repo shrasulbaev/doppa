@@ -9,6 +9,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
+import { DailyGoal } from '@/components/DailyGoal';
 import { ApricotIcon, CheckIcon, CloseIcon, PomegranateIcon, StarIcon } from '@/components/icons';
 import { TracePad } from '@/components/TracePad';
 import { Bubble, Button, ProgressBar, SpeakButton, T, TopBar, ui } from '@/components/ui';
@@ -16,7 +17,7 @@ import { levelWords } from '@/lib/content';
 import { buildLesson, buildPhraseLesson, checkBuild, checkChoose, isPhrase, levelPhrases, shuffle, starsFor, type Step } from '@/lib/lesson';
 import { REVIEW_ID, buildReview, reviewItems } from '@/lib/review';
 import { buildSentenceLesson, buildWordReview, checkGap, checkTiles } from '@/lib/sentences';
-import { nextHeartIn } from '@/lib/rules';
+import { HEART_PRICE, REPEAT_REWARDS_PER_DAY, STREAK_WEEK, dayStats, nextHeartIn, type Reward } from '@/lib/rules';
 import { GLYPHS } from '@/lib/glyphs';
 import { checkTrace, type Pt, type TraceResult } from '@/lib/trace';
 import { useSpeech } from '@/lib/speech';
@@ -95,7 +96,7 @@ function ReviewLesson() {
       }}
       onFinish={(m) => {
         for (const it of items) if (!failed.current.has(it.key)) clearMistake(it.key);
-        return { stars: starsFor(m), ...completeReview() };
+        return { stars: starsFor(m), ...completeReview(m) };
       }}
     />
   );
@@ -129,7 +130,7 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
   count?: number;
   make: () => Step[];
   onMiss: (w: Word) => void;
-  onFinish: (mistakes: number) => { stars: number; gain: number };
+  onFinish: (mistakes: number) => { stars: number; reward: Reward };
 }) {
   const insets = useSafeAreaInsets();
   const { progress, hearts, loseHeart } = useStore();
@@ -148,7 +149,7 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
   const [matchLeft, setMatchLeft] = useState<number | null>(null);
   const [matched, setMatched] = useState<number[]>([]);
   const [flash, setFlash] = useState<number | null>(null);
-  const [result, setResult] = useState<null | { stars: number; gain: number }>(null);
+  const [result, setResult] = useState<null | { stars: number; reward: Reward }>(null);
   const [outOfHearts, setOutOfHearts] = useState(hearts <= 0);
   const [ink, setInk] = useState<Pt[][]>([]);
   const [traced, setTraced] = useState<TraceResult | null>(null);
@@ -168,7 +169,7 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
 
-  if (outOfHearts) return <NoHearts who={who} onExit={() => router.back()} />;
+  if (outOfHearts) return <NoHearts who={who} onExit={() => router.back()} onBought={() => setOutOfHearts(false)} />;
   if (result) return <Result who={who} title={title} unit={unit} count={count ?? introduced.size} mistakes={mistakes} {...result} />;
   if (!step) return <Broken who={who} text="В этом уровне пока нет заданий." />;
 
@@ -647,10 +648,17 @@ function CheckFoot({ checked, canCheck, answer, onCheck, onNext }: {
   );
 }
 
-function Result({ who, title, unit, count, mistakes, stars, gain }: {
-  who: AvatarId; title: string; unit: string; count: number; mistakes: number; stars: number; gain: number;
+function Result({ who, title, unit, count, mistakes, stars, reward: r }: {
+  who: AvatarId; title: string; unit: string; count: number; mistakes: number; stars: number; reward: Reward;
 }) {
   const insets = useSafeAreaInsets();
+  const { progress } = useStore();
+  const day = progress ? dayStats(progress, new Date()) : null;
+  const bonuses = [
+    r.perfect && `+${r.perfect} за урок без ошибок`,
+    r.streak && `+${r.streak} за ${progress?.streak ?? STREAK_WEEK} дней подряд`,
+    r.goal && `+${r.goal} за цель дня`,
+  ].filter(Boolean) as string[];
   return (
     <View style={[ui.screen, { paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={[ui.pad, s.center]}>
@@ -667,10 +675,17 @@ function Result({ who, title, unit, count, mistakes, stars, gain }: {
         <View style={[ui.row, { gap: 10, flexWrap: 'wrap', justifyContent: 'center' }]}>
           <Bubble style={[ui.row, { gap: 6, borderRadius: 14 }]}>
             <ApricotIcon />
-            <Text style={[s.pill, { color: '#8A5A00' }]}>+{gain} абрикосов</Text>
+            <Text style={[s.pill, { color: '#8A5A00' }]}>+{r.total} абрикосов</Text>
           </Bubble>
           {count > 0 && <Bubble style={{ borderRadius: 14 }}><Text style={s.pill}>{count} {unit}</Text></Bubble>}
         </View>
+        {bonuses.map((b) => <T key={b} variant="muted" style={{ textAlign: 'center', color: '#8A5A00' }}>{b}</T>)}
+        {r.base === 0 && !r.streak && !r.goal && (
+          <T variant="muted" style={{ textAlign: 'center' }}>
+            Абрикосы дают за первые {REPEAT_REWARDS_PER_DAY} повторов в день. Завтра повторы снова принесут абрикосы.
+          </T>
+        )}
+        {day && <DailyGoal day={day} />}
       </ScrollView>
       <View style={[ui.foot, { paddingBottom: insets.bottom + 18 }]}>
         <Button variant="blue" title="Продолжить" onPress={() => router.back()} />
@@ -700,22 +715,30 @@ function Broken({ who, text }: { who: AvatarId; text: string }) {
   );
 }
 
-function NoHearts({ who, onExit }: { who: AvatarId; onExit: () => void }) {
+function NoHearts({ who, onExit, onBought }: { who: AvatarId; onExit: () => void; onBought: () => void }) {
   const insets = useSafeAreaInsets();
-  const { progress } = useStore();
+  const { progress, buyHeart } = useStore();
   const [now] = useState(() => Date.now());
   const mins = progress ? Math.ceil(nextHeartIn(progress, now) / 60000) : 0;
+  const xp = progress?.xp ?? 0;
+  const canBuy = xp >= HEART_PRICE;
   return (
     <View style={[ui.screen, { paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={[ui.pad, s.center]}>
         <Avatar who={who} width={150} height={200} />
         <T variant="h1" style={{ textAlign: 'center' }}>Гранаты закончились</T>
         <T variant="muted" style={{ textAlign: 'center' }}>
-          Гранаты — это жизни: за каждую ошибку отдаёшь один. Новый гранат вырастет через {mins} мин, а пока можно почитать историю или повторить алфавит.
+          Гранаты — это жизни: за каждую ошибку отдаёшь один. Новый гранат вырастет через {mins} мин, а пока можно почитать историю.
+        </T>
+        <T variant="muted" style={{ textAlign: 'center' }}>
+          {canBuy
+            ? `Или обменяй ${HEART_PRICE} абрикосов на гранат и продолжай урок. У тебя ${xp}.`
+            : `Гранат можно купить за ${HEART_PRICE} абрикосов, а у тебя пока ${xp}.`}
         </T>
       </ScrollView>
       <View style={[ui.foot, { paddingBottom: insets.bottom + 18 }]}>
-        <Button variant="blue" title="На карту" onPress={onExit} />
+        {canBuy && <Button title={`Гранат за ${HEART_PRICE} абрикосов`} onPress={() => buyHeart() && onBought()} />}
+        <Button variant={canBuy ? 'ghost' : 'blue'} title="На карту" onPress={onExit} />
       </View>
     </View>
   );

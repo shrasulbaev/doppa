@@ -5,9 +5,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Bar, Hero, PlayIcon } from '@/components/CourseUI';
+import { DailyGoal } from '@/components/DailyGoal';
 import { CheckIcon, LockIcon, StarIcon } from '@/components/icons';
 import { ProverbCard } from '@/components/ProverbCard';
 import { ReviewCard } from '@/components/ReviewCard';
+import { StreakRescueCard } from '@/components/StreakRescueCard';
 import { CITY_INFO, courseMap, type City } from '@/lib/map';
 import { useStore } from '@/lib/store';
 import { colors, fonts } from '@/lib/theme';
@@ -48,6 +50,8 @@ export default function MapTab() {
           </View>
         </Hero>
       </View>
+      <StreakRescueCard />
+      <DailyGoal card />
       <ProverbCard />
       <ReviewCard />
       <View style={{ height: ROW * cities.length + 10, marginTop: 8 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>

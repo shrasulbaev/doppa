@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StoryArt } from '@/components/StoryArt';
 import { Button, IconButton, SpeakButton, T, ui } from '@/components/ui';
-import { XP_STORY } from '@/lib/rules';
 import { useSpeech } from '@/lib/speech';
 import { useStore } from '@/lib/store';
 import { colors, fonts } from '@/lib/theme';
@@ -26,9 +25,9 @@ export default function StoryScreen() {
   function answer(qi: number, oi: number) {
     const all = { ...answers, [qi]: oi };
     setAnswers(all);
-    if (story.quiz.every((q, k) => all[k] === q.answer) && completeStory(story.id)) {
-      showToast(`Барикалла! История прочитана, +${XP_STORY} абрикосов`);
-    }
+    if (!story.quiz.every((q, k) => all[k] === q.answer)) return;
+    const r = completeStory(story.id);
+    if (r) showToast(`Барикалла! История прочитана, +${r.total} абрикосов${r.goal ? ', цель дня выполнена' : ''}`);
   }
 
   return (
