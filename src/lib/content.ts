@@ -2,16 +2,23 @@
 // если подключён Supabase, свежая версия подтягивается из базы.
 import course from '../../content/course.json';
 import dictionary from '../../content/dictionary.json';
+import { VOICE_ENABLED } from './features';
 import { supabase } from './supabase';
 import type { Course, Level, Story, Word } from './types';
 
 const CACHE_KEY = 'doppa.content.v1';
 const LEVEL_KINDS = ['words', 'phrases', 'sentences'];
 
+/** Без голоса уровень «Аудирование» состоит из текстовых заданий, поэтому и называем его иначе */
+function textOnlyTitles(levels: Level[]): Level[] {
+  if (VOICE_ENABLED) return levels;
+  return levels.map((l) => (l.title === 'Аудирование' ? { ...l, title: 'Собери и переведи' } : l));
+}
+
 export const bundled: Course = {
   words: dictionary as Word[],
   sections: course.sections,
-  levels: course.levels as Level[],
+  levels: textOnlyTitles(course.levels as Level[]),
   letters: course.letters,
   stories: course.stories as Story[],
 };

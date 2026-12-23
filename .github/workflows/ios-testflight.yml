@@ -44,7 +44,7 @@ jobs:
         run: printf '%s\n' "${{ secrets.ASC_API_KEY_P8 }}" > asc-key.p8
       # Привязывает проект к аккаунту Expo, если это ещё не сделано
       - name: EAS project
-        run: npx eas-cli@latest init --non-interactive --force
+        run: npx eas-cli@28.3.0 init --non-interactive --force
       - name: Build and submit to TestFlight
         run: |
           node -e "
@@ -53,6 +53,6 @@ jobs:
               ascApiKeyIssuerId: process.env.EXPO_ASC_ISSUER_ID, ascApiKeyId: process.env.EXPO_ASC_KEY_ID };
             fs.writeFileSync('eas.json', JSON.stringify(e, null, 2));
           "
-          npx eas-cli@latest build --platform ios --profile production --non-interactive --auto-submit --wait
+          npx eas-cli@28.3.0 build --platform ios --profile production --non-interactive --auto-submit --wait
       - if: always()
         run: rm -f asc-key.p8

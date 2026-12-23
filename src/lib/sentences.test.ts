@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import course from '../../content/course.json' with { type: 'json' };
 import dictionary from '../../content/dictionary.json' with { type: 'json' };
-import { buildSentenceLesson, buildWordReview, checkGap, checkTiles, gapWord, prepareSentence, tokens } from './sentences.ts';
+import { buildSentenceLesson, buildWordReview, checkGap, checkTiles, gapWord, levelTasks, prepareSentence, tokens } from './sentences.ts';
 import { checkBuild, levelPhrases, type Step } from './lesson.ts';
 import type { Level, Word } from './types.ts';
 
@@ -29,7 +29,7 @@ test('слова предложения без знаков препинания
 });
 
 test('урок предложений: правило, знакомство до заданий, два разных задания на предложение', () => {
-  const steps = buildSentenceLesson(level, seeded());
+  const steps = buildSentenceLesson(level, seeded(), true);
   assert.equal(steps[0].kind, 'rule');
   const seen = new Set<string>();
   const perWord = new Map<string, string[]>();
@@ -91,9 +91,21 @@ test('испытание: без знакомства и правила, бер�
 });
 
 test('задания одного вида: уровень «Аудирование»', () => {
-  const steps = buildSentenceLesson({ ...level, review: true, tasks: ['listen'] }, seeded());
+  const steps = buildSentenceLesson({ ...level, review: true, tasks: ['listen'] }, seeded(), true);
   assert.equal(steps.length, 4);
   assert.ok(steps.every((s) => s.kind === 'listen'));
+});
+
+test('без голоса: аудирования нет, вместо него текстовые задания', () => {
+  const steps = buildSentenceLesson(level, seeded(), false);
+  assert.ok(steps.every((s) => s.kind !== 'listen'));
+  assert.ok(steps.some((s) => s.kind === 'translate'));
+  // Уровень «Аудирование» превращается в сборку и перевод
+  const only = buildSentenceLesson({ ...level, review: true, tasks: ['listen'] }, seeded(), false);
+  assert.ok(only.length > 0);
+  assert.ok(only.every((s) => s.kind === 'build' || s.kind === 'translate'));
+  assert.deepEqual(levelTasks({ ...level, tasks: ['listen'] }, false), ['build', 'translate']);
+  assert.deepEqual(levelTasks({ ...level, tasks: undefined }, false), ['build', 'gap', 'translate']);
 });
 
 test('повторение слов: без знакомства, слова из списка', () => {

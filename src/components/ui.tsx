@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { VOICE_ENABLED } from '@/lib/features';
 import { useStore } from '@/lib/store';
 import { colors, fonts } from '@/lib/theme';
 import { BackIcon, CloseIcon, SpeakerIcon } from './icons';
@@ -58,6 +59,8 @@ export function IconButton({ icon, label, onPress, style }: {
 export function SpeakButton({ onPress, label, filled, style }: {
   onPress: () => void; label: string; filled?: boolean; style?: StyleProp<ViewStyle>;
 }) {
+  // Голос выключен до записей носителей: кнопку не показываем
+  if (!VOICE_ENABLED) return null;
   return (
     <Pressable
       accessibilityRole="button"

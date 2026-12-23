@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { LogoIcon } from '@/components/icons';
 import { Button, T, ui } from '@/components/ui';
+import { VOICE_ENABLED } from '@/lib/features';
 import { colors, fonts } from '@/lib/theme';
 
 const backdrop = '<svg viewBox="0 0 390 470" preserveAspectRatio="xMidYMax slice">' +
@@ -32,7 +33,9 @@ export default function Welcome() {
       <View style={[ui.pad, s.body]}>
         <View style={{ gap: 8 }}>
           <T variant="h1" style={{ textAlign: 'center' }}>Учим уйгурский вместе с Алимом и Райхан</T>
-          <T variant="muted" style={{ textAlign: 'center' }}>Пять минут в день: слова, буквы, история и голоса носителей.</T>
+          <T variant="muted" style={{ textAlign: 'center' }}>
+            {VOICE_ENABLED ? 'Пять минут в день: слова, буквы, история и голоса носителей.' : 'Пять минут в день: слова, буквы, история и разговорник.'}
+          </T>
         </View>
         <View style={{ gap: 12 }}>
           {/* Учиться можно без регистрации (App Store, правило 5.1.1): аккаунт нужен только для переноса прогресса */}

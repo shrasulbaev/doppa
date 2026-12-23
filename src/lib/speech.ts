@@ -4,6 +4,7 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-au
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { VOICE_ENABLED } from './features';
 import { useStore } from './store';
 import { audioUrl } from './supabase';
 import type { Word } from './types';
@@ -106,6 +107,8 @@ export function useSpeech() {
   /** opts.tts — если записи нет, прочитать синтезом речи (уровни предложений) */
   const speak = useCallback(
     (word: Word | undefined, opts?: { tts?: boolean }) => {
+      // Голос выключен до записей носителей: ни звука, ни подсказки «записи добавим»
+      if (!VOICE_ENABLED) return;
       ttsText.current = opts?.tts && word ? word.ug : null;
       const uri = audioUrl(word?.audio ?? null);
       if (!uri || missing.has(uri)) {
