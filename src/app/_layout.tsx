@@ -67,6 +67,10 @@ function Root() {
           <Stack.Screen name="district/[id]" />
           <Stack.Screen name="story/[id]" />
           <Stack.Screen name="profile" />
+          <Stack.Screen name="bazaar" />
+          <Stack.Screen name="missions" />
+          <Stack.Screen name="achievements" />
+          <Stack.Screen name="statistics" />
         </Stack.Protected>
         <Stack.Protected guard={!session && (!registered || !testAuth)}>
           <Stack.Screen name="sign-in" />

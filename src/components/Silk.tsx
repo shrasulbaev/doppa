@@ -3,16 +3,47 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vi
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { equipped, type Product } from '@/lib/journey';
+import { useStore } from '@/lib/store';
 import { colors, fonts } from '@/lib/theme';
 import type { AvatarId } from '@/lib/types';
 import { Avatar } from './Avatar';
 import { gate } from './gate';
 import { Button, T, ui } from './ui';
 
+const stars = [
+  [21, 19], [57, 30], [85, 16], [99, 49], [147, 27], [188, 43], [224, 12], [241, 38], [314, 22],
+].map(([x, y]) => `<path d="M${x} ${y}l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" fill="#FFF9D2"/>`).join('');
+
+function paintSky(id: string, theme?: Product, sky = '#9addfa') {
+  const base = gate.split('dpSky').join(id).replace('#9addfa', theme?.color ?? sky);
+  if (theme?.id === 'sunset') {
+    return base.replace('#fff4cd', '#FFE8A4').replace('#91c2ce', '#B58499').replace('#fff0ac', '#FFFBDD')
+      .replace('opacity=".82"', 'opacity=".52"');
+  }
+  if (theme?.id === 'moon') {
+    return base.replace('#fff4cd', '#BAA9E6').replace('#91c2ce', '#646B9D').replace('#90b89d', '#476D80')
+      .replace('opacity=".82"', 'opacity=".15"').replace('<circle cx="285"', stars + '<circle cx="285"')
+      .replace('#fff0ac', '#FFFADC');
+  }
+  return base;
+}
+
+export function SkyPreview({ product }: { product: Product }) {
+  const id = 'preview' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  return (
+    <View style={{ width: 82, height: 64, overflow: 'hidden', borderRadius: 15 }}>
+      <SvgXml xml={paintSky(id, product)} width="100%" height="100%" preserveAspectRatio="xMaxYMid slice" />
+    </View>
+  );
+}
+
 // Панорама остаётся в пропорциях рисунка на разных ширинах.
 export function Panorama({ who, compact, children, city = 0, talking }: {
   who?: AvatarId; compact?: boolean; children?: ReactNode; city?: number; talking?: boolean;
 }) {
+  const { progress } = useStore();
+  const theme = progress && equipped(progress, 'sky');
   const { width } = useWindowDimensions();
   const id = 'sky' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const height = Math.round(Math.min(440, width) * (compact ? 0.42 : 0.56));
@@ -22,7 +53,7 @@ export function Panorama({ who, compact, children, city = 0, talking }: {
     ['#FFBF96', '#BBBF83', '#E99667'], ['#A8CEFA', '#6CAB96', '#F8CA9E'],
   ];
   const [sky, trees, wall] = palettes[city] ?? palettes[0];
-  const xml = gate.split('dpSky').join(id).replace('#9addfa', sky).replace('#94bb79', trees).replace('#ffcd7d', wall);
+  const xml = paintSky(id, theme || undefined, sky).replace('#94bb79', trees).replace('#ffcd7d', wall);
   return (
     <View pointerEvents="none" style={{ height, overflow: 'hidden', backgroundColor: colors.tint }}>
       <SvgXml xml={xml} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill} />

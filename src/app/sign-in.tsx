@@ -122,7 +122,7 @@ export default function SignIn() {
               onSubmitEditing={send}
               style={ui.field}
             />
-            <T variant="muted" style={{ fontSize: 13 }}>Пришлём письмо с кодом из 6 цифр</T>
+            <T variant="muted" style={{ fontSize: 13 }}>Пришлём письмо с одноразовым кодом</T>
           </View>
         )}
 

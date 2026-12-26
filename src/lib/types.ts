@@ -97,7 +97,27 @@ export type DayStats = {
   goal: boolean;
 };
 
+export type Activity = {
+  lessons: number;
+  writing: number;
+  perfect: number;
+  stories: number;
+  earned: number;
+  spent: number;
+  claimed: string[];
+};
+
+export type Journey = {
+  days?: Record<string, Activity>;
+  medals?: string[];
+  owned?: string[];
+  sky?: string;
+  frame?: string;
+};
+
 export type Progress = {
+  /** У профилей до версии 1.2 дневника ещё нет. */
+  journey?: Journey;
   name: string;
   avatar: AvatarId;
   xp: number;

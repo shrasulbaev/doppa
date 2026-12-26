@@ -202,3 +202,44 @@ test('решение оставить гостя отдельно сохраня
   assert.equal(new ProgressLog(local, 'a').separateGuest, false);
   assert.deepEqual(new ProgressLog(local, null).progress, guest.progress);
 });
+
+test('два телефона забирают одну награду и покупают одну вещь без двойного начисления или списания', async () => {
+  const a = new ProgressLog(disk(), 'a'), local = disk(), b = new ProgressLog(local, 'a'), remote = server();
+  a.change(start());
+  a.change(first);
+  a.change(second);
+  await a.sync(remote);
+  await b.sync(remote, true);
+  for (const log of [a, b]) {
+    log.change({ kind: 'claim', id: 'perfect', date: '2026-12-26', at });
+    log.change({ kind: 'purchase', id: 'sunset', at });
+  }
+  await a.sync(remote);
+  const restored = new ProgressLog(local, 'a');
+  await restored.sync(remote);
+  await a.sync(remote, true);
+  assert.deepEqual(restored.progress, a.progress);
+  assert.equal(a.progress?.xp, 25);
+  assert.deepEqual(a.progress?.journey?.owned, ['sunset']);
+  assert.deepEqual(a.progress?.journey?.days?.['2026-12-26'].claimed, ['perfect']);
+  assert.equal(a.progress?.journey?.days?.['2026-12-26'].spent, 40);
+  assert.equal(restored.pending, 0);
+});
+
+test('при конкурирующих покупках повторная проверка остатка предотвращает перерасход', async () => {
+  const a = new ProgressLog(disk(), 'a'), b = new ProgressLog(disk(), 'a'), remote = server();
+  a.change(start());
+  a.change(first);
+  a.change(second);
+  await a.sync(remote);
+  await b.sync(remote, true);
+  a.change({ kind: 'purchase', id: 'sunset', at });
+  b.change({ kind: 'purchase', id: 'ruby', at });
+  await a.sync(remote);
+  await b.sync(remote);
+  await a.sync(remote, true);
+  assert.equal(a.progress?.xp, 20);
+  assert.deepEqual(a.progress, b.progress);
+  assert.deepEqual(b.progress?.journey?.owned, ['sunset']);
+  assert.equal(b.progress?.journey?.frame, undefined);
+});

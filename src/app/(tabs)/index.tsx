@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Bar, PlayIcon } from '@/components/CourseUI';
+import { JourneyLinks } from '@/components/Journey';
 import { DailyGoal } from '@/components/DailyGoal';
 import { CheckIcon, LockIcon, StarIcon } from '@/components/icons';
 import { ProverbCard } from '@/components/ProverbCard';
@@ -55,6 +56,7 @@ export default function MapTab() {
       </View>
       <StreakRescueCard />
       <DailyGoal card />
+      <View style={{ marginHorizontal: 20, marginTop: 12 }}><JourneyLinks /></View>
       <ProverbCard />
       <ReviewCard />
       <View style={s.route}>

@@ -10,6 +10,7 @@ declare
   v bigint := (snapshot->>'version')::bigint;
   p jsonb := '{"name":"Тест","avatar":"alim","xp":45,"streak":2,"hearts":3,"heartsUpdatedAt":1000000,
     "day":{"date":"2026-12-26","goal":true,"earned":45,"repeats":1},"mistakes":{"k1-2|мән":12},
+    "journey":{"days":{"2026-12-26":{"lessons":1,"claimed":["perfect"]}},"owned":["sunset"],"sky":"sunset","medals":["first"]},
     "levels":{"k1-2":{"stars":3,"completedAt":"2026-12-26T10:00:00Z"},
               "w-trace-1":{"stars":2,"completedAt":"2026-12-26T10:00:00Z"}},"stories":{}}';
   result jsonb;
@@ -29,6 +30,7 @@ begin
   assert result#>>'{progress,hearts}' = '3';
   assert result#>>'{progress,day,earned}' = '45';
   assert result#>'{progress,mistakes}' = p->'mistakes';
+  assert result#>'{progress,journey}' = p->'journey';
   begin
     perform public.read_progress(gen_random_uuid(), 'test-device');
     raise exception 'Accepted another account';
@@ -45,6 +47,14 @@ begin
   exception when foreign_key_violation then null;
   end;
   assert public.read_progress(uid, 'test-device') = result, 'partial update';
+  assert public.save_progress(uid, 'test-device', 2, v+1, p - 'journey') = v+2;
+  assert public.read_progress(uid, 'test-device')#>'{progress,journey}' = p->'journey', 'old client';
+  begin
+    perform public.save_progress(uid, 'test-device', 3, v+2, p || '{"xp":-1}');
+    raise exception 'negative balance allowed';
+  exception when raise_exception then
+    assert sqlerrm = 'Invalid progress';
+  end;
 end;
 $$;
 rollback;

@@ -1,7 +1,8 @@
 // Изменения хранятся в порядке действий ученика. При конфликте их можно
 // применить к свежей версии с другого телефона, не заменяя её старой копией.
 import { starsFor } from './lesson.ts';
-import { buyHeart, heartsNow, MAX_HEARTS, repairStreak, reward, type Reward } from './rules.ts';
+import { activity, award, claim, equip, mergeJourney, purchase, record, type Slot } from './journey.ts';
+import { buyHeart, dayKey, heartsNow, MAX_HEARTS, repairStreak, reward, type Reward } from './rules.ts';
 import type { AvatarId, Progress } from './types';
 
 export function newProgress(name: string, avatar: AvatarId): Progress {
@@ -13,6 +14,9 @@ export function newProgress(name: string, avatar: AvatarId): Progress {
 
 export type Change = (
   | { kind: 'import'; value: Progress }
+  | { kind: 'purchase'; id: string }
+  | { kind: 'equip'; slot: Slot; id: string }
+  | { kind: 'claim'; id: string; date: string }
   | { kind: 'teacher'; avatar: AvatarId }
   | { kind: 'test'; unlock: boolean }
   | { kind: 'heart' | 'buy' | 'repair' }
@@ -42,7 +46,7 @@ export function mergeProgress(account: Progress | null, guest: Progress): Progre
   const latest = (guest.lastActiveOn ?? '') > (account.lastActiveOn ?? '') ? guest : account;
   const life = guest.heartsUpdatedAt > account.heartsUpdatedAt ? guest : account;
   return {
-    ...account, levels, mistakes, day, stories: { ...guest.stories, ...account.stories },
+    ...account, levels, mistakes, day, journey: mergeJourney(account, guest), stories: { ...guest.stories, ...account.stories },
     hearts: life.hearts, heartsUpdatedAt: life.heartsUpdatedAt,
     xp: Math.max(account.xp, guest.xp), lastActiveOn: latest.lastActiveOn,
     streak: account.lastActiveOn === guest.lastActiveOn ? Math.max(account.streak, guest.streak) : latest.streak,
@@ -50,10 +54,39 @@ export function mergeProgress(account: Progress | null, guest: Progress): Progre
 }
 
 export function applyChange(p: Progress | null, op: Change): { progress: Progress; reward?: Reward } {
+  const result = reduceChange(p, op);
+  let next = result.progress;
+  if (next === p) return result;
+  if (p && (result.reward || next.xp < p.xp)) {
+    const date = dayKey(new Date(op.at));
+    const day = activity(p, date);
+    if (result.reward) {
+      day.earned += result.reward.total;
+      if (op.kind === 'story') day.stories++;
+      if (op.kind === 'level' || op.kind === 'review') {
+        day.lessons++;
+        if (op.mistakes === 0) day.perfect++;
+        if (op.kind === 'level' && op.id.startsWith('w-')) day.writing++;
+      }
+    } else {
+      day.spent += p.xp - next.xp;
+    }
+    next = record(next, date, day);
+  }
+  if (result.reward || op.kind === 'import' || op.kind === 'purchase' || op.kind === 'claim') {
+    next = award(p, next);
+  }
+  return { ...result, progress: next };
+}
+
+function reduceChange(p: Progress | null, op: Change): { progress: Progress; reward?: Reward } {
   if (op.kind === 'import') return { progress: mergeProgress(p, op.value) };
   if (!p) throw new Error('Нет исходного профиля для сохранённых изменений');
   const now = new Date(op.at);
   switch (op.kind) {
+    case 'claim': return { progress: op.date === dayKey(now) ? claim(p, op.date, op.id) : p };
+    case 'purchase': return { progress: purchase(p, op.id) };
+    case 'equip': return { progress: equip(p, op.slot, op.id) };
     case 'teacher': return { progress: { ...p, avatar: op.avatar } };
     case 'test': return { progress: { ...p, unlockAll: op.unlock } };
     case 'buy':

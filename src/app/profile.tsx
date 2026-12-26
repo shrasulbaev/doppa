@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { JourneyLinks } from '@/components/Journey';
+import { equipped } from '@/lib/journey';
 import { Bar } from '@/components/CourseUI';
 import { ApricotIcon, LockIcon, PialaIcon, StarIcon } from '@/components/icons';
 import { Decision, Mosaic, silk } from '@/components/Silk';
@@ -21,6 +23,7 @@ export default function Profile() {
   const { progress, content, session, changeTeacher, unlockTest, syncState, retry, signOut, deleteAccount, showToast } = useStore();
   const [confirm, setConfirm] = useState(false);
   if (!progress) return null;
+  const frame = equipped(progress, 'frame');
   const other = progress.avatar === 'alim' ? 'raihan' : 'alim';
   const courseCount = content.levels.filter((l) => progress.levels[l.id]).length;
   const writingCount = WRITING_LEVELS.filter((l) => progress.levels[l.id]).length;
@@ -44,7 +47,8 @@ export default function Profile() {
       <ScrollView contentContainerStyle={[ui.pad, { gap: 18, paddingBottom: insets.bottom + 24 }]}>
         <View style={[silk.jewel, ui.row]}>
           <Mosaic />
-          <Avatar who={progress.avatar} width={80} height={110} />
+          <Avatar who={progress.avatar} width={80} height={110}
+            style={frame && { borderColor: frame.color, borderWidth: 5 }} />
           <View style={{ flex: 1, gap: 4 }}>
             <T variant="h1" style={{ color: colors.card }}>{progress.name}</T>
             <T variant="muted" style={{ color: colors.mint }}>Учитель: {avatarNames[progress.avatar]}</T>
@@ -58,6 +62,7 @@ export default function Profile() {
           <Stat icon={<StarIcon color={colors.gold} size={25} />} value={`${courseCount} из ${content.levels.length}`} label="уровней" />
           <Stat icon={<PialaIcon size={25} />} value={String(currentStreak(progress, new Date()))} label="дн. подряд" />
         </View>
+        <JourneyLinks />
         <View style={silk.paper}>
           <View style={[ui.row, { justifyContent: 'space-between' }]}>
             <T style={{ fontFamily: fonts.black }}>Письмо</T>
@@ -66,7 +71,11 @@ export default function Profile() {
           <View style={ui.row}><Bar value={writingCount / WRITING_LEVELS.length} color={colors.sea} /></View>
         </View>
         {!session && !testAuth && (
-          <Button title="Сохранить в аккаунте" onPress={() => router.push('/sign-in')} />
+          <View style={[ui.card, { padding: 16, gap: 10 }]}>
+            <T variant="h2">Облачное сохранение</T>
+            <T variant="muted">Войди по коду из письма, чтобы перенести уроки, абрикосы и покупки на другой телефон.</T>
+            <Button title="Сохранить в аккаунте" onPress={() => router.push('/sign-in')} />
+          </View>
         )}
         {(syncState === 'offline' || syncState === 'storage') ? (
           <>
@@ -76,7 +85,11 @@ export default function Profile() {
             <Button title="Повторить сохранение" onPress={retry} />
           </>
         ) : !!session && (
-          <T variant="muted">{syncState === 'saved' ? 'Прогресс синхронизирован' : 'Синхронизация…'}</T>
+          <View style={[ui.card, { padding: 16, gap: 10 }]}>
+            <T variant="h2">Облачное сохранение</T>
+            <T variant="muted">{syncState === 'saved' ? 'Прогресс синхронизирован' : 'Синхронизация…'}</T>
+            <Button variant="ghost" title="Синхронизировать" onPress={retry} disabled={syncState !== 'saved'} />
+          </View>
         )}
         <Button
           variant="ghost"

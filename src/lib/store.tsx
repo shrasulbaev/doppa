@@ -5,11 +5,12 @@ import * as SplashScreen from 'expo-splash-screen';
 
 import { colors } from './theme';
 import { bundled, fetchRemoteContent, readCachedContent, wordMap } from './content';
+import { achievements, dailyMissions, type Slot } from './journey';
 import { starsFor } from './lesson';
 import type { Change } from './progress';
 import { remote } from './remote';
 import { mistakeKey } from './review';
-import { MAX_HEARTS, heartsNow } from './rules';
+import { MAX_HEARTS, dayKey, heartsNow } from './rules';
 import { supabase, testAuth } from './supabase';
 import { ProgressLog } from './sync';
 import type { AvatarId, Course, Progress } from './types';
@@ -78,16 +79,17 @@ function useProfile(session: Session | null) {
     toastTimer.current = setTimeout(() => setToast(null), 3500);
   }, []);
 
-  const sync = useCallback(async (refresh = false) => {
+  const sync = useCallback(async (refresh = false, manual = false) => {
     const current = log.current;
     if (!current) return;
     if (current.unsaved) current.persist();
-    if (current.pending) setSyncState('saving');
+    if (current.pending || manual) setSyncState('saving');
     try {
       await current.sync(remote, refresh);
       if (log.current !== current) return;
       setProgress(current.progress);
       setSyncState(current.unsaved ? 'storage' : 'saved');
+      if (manual && !current.unsaved) showToast('Прогресс синхронизирован');
     } catch {
       if (log.current !== current) return;
       setProgress(current.progress);
@@ -135,12 +137,22 @@ function useProfile(session: Session | null) {
 
   function change(op: Change) {
     const current = log.current!;
+    const previous = current.progress;
     const result = current.change(op);
     setProgress(current.progress);
     setNow(op.at);
     if (current.unsaved) {
       setSyncState('storage');
       showToast('Не удалось сохранить на устройстве. Проверь свободное место.');
+    }
+    if (previous && current.progress && !current.unsaved && (op.kind === 'level' || op.kind === 'review')) {
+      const date = dayKey(new Date(op.at));
+      const before = dailyMissions(previous, date).filter(m => m.ready).length;
+      const ready = dailyMissions(current.progress, date).filter(m => m.ready).length;
+      const unlocked = new Set(achievements(previous).filter(m => m.unlocked).map(m => m.id));
+      const medal = achievements(current.progress).find(m => m.unlocked && !unlocked.has(m.id));
+      const notice = [medal && `Достижение «${medal.title}»`, ready > before && 'Забери награду в заданиях дня'].filter(Boolean);
+      if (notice.length) showToast(notice.join('\n'));
     }
     if (owner && current.pending) void sync();
     return result;
@@ -188,7 +200,7 @@ function useProfile(session: Session | null) {
     session, challenge, setChallenge, content, words, progress, guest, now, toast, showToast, syncState, signOut, deleteAccount,
     retry: () => {
       if (!log.current) setReload((n) => n + 1);
-      else void sync(true);
+      else void sync(true, !!owner);
     },
     resolveGuest: (merge: boolean) => {
       if (!merge && owner) log.current?.keepGuestSeparate();
@@ -219,6 +231,9 @@ function useProfile(session: Session | null) {
     completeReview: (mistakes: number) => ({ reward: change({ kind: 'review', mistakes, at: Date.now() }).reward! }),
     noteMistake: (id: string, ug: string) => change({ kind: 'mistake', key: mistakeKey(id, ug), at: Date.now() }),
     clearMistake: (key: string) => change({ kind: 'clear', key, at: Date.now() }),
+    purchase: (id: string) => change({ kind: 'purchase', id, at: Date.now() }).changed,
+    equip: (slot: Slot, id: string) => change({ kind: 'equip', slot, id, at: Date.now() }).changed,
+    claim: (id: string, date: string) => change({ kind: 'claim', date, id, at: Date.now() }).changed,
     buyHeart: () => change({ kind: 'buy', at: Date.now() }).changed,
     repairStreak: () => change({ kind: 'repair', at: Date.now() }).changed,
   };

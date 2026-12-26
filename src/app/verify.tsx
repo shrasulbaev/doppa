@@ -10,13 +10,14 @@ import { useStore } from '@/lib/store';
 import { TEST_CODE, supabase, testAuth } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
-const CODE_LENGTH = 6;
+const MIN_DIGITS = 6;
 
 export default function Verify() {
   const insets = useSafeAreaInsets();
   const { challenge } = useStore();
   const { mode, to } = challenge ?? { mode: 'email', to: '' };
   const [code, setCode] = useState('');
+  const maxDigits = testAuth || mode === 'phone' ? MIN_DIGITS : 8;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -31,7 +32,7 @@ export default function Verify() {
   async function confirm() {
     if (busy) return;
     setError('');
-    if (code.length !== CODE_LENGTH) return setError(`Введите все ${CODE_LENGTH} цифр`);
+    if (code.length < MIN_DIGITS) return setError('Введите код целиком');
     if (testAuth || !supabase) {
       if (code !== TEST_CODE) return setError(`В тестовом режиме код: ${TEST_CODE}`);
       return router.push('/avatar');
@@ -77,10 +78,10 @@ export default function Verify() {
           <T variant="muted">{mode === 'phone' ? `Мы отправили SMS на ${to}` : `Мы отправили письмо на ${to}`}</T>
         </View>
         <View style={{ gap: 8 }}>
-          <Text style={ui.label}>Код из {CODE_LENGTH} цифр</Text>
+          <Text style={ui.label}>{mode === 'phone' ? 'Код из SMS' : 'Код из письма'}</Text>
           <View style={{ position: 'relative' }}>
             <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', gap: 6 }}>
-              {Array.from({ length: CODE_LENGTH }, (_, i) => (
+              {Array.from({ length: Math.max(MIN_DIGITS, code.length) }, (_, i) => (
                 <View key={i} style={{ flex: 1, borderWidth: 2, backgroundColor: colors.card, borderRadius: 14,
                   height: 60, alignItems: 'center', justifyContent: 'center', borderColor: i === code.length ? colors.blue : colors.line }}>
                   <T variant="h1" style={{ color: code[i] ? colors.ink : colors.line }}>{code[i] ?? '·'}</T>
@@ -90,11 +91,11 @@ export default function Verify() {
             <TextInput
               accessibilityLabel="Код подтверждения"
               value={code}
-              onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+              onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, maxDigits))}
               keyboardType="number-pad"
               autoComplete="one-time-code"
               textContentType="oneTimeCode"
-              maxLength={CODE_LENGTH}
+              maxLength={maxDigits}
               autoFocus
               onSubmitEditing={confirm}
               selection={{ start: code.length, end: code.length }}

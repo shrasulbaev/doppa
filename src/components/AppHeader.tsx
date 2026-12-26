@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useWindowDimensions, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { equipped } from '@/lib/journey';
 import { HEART_PRICE, MAX_HEARTS, STREAK_WEEK, STREAK_WEEK_BONUS, currentStreak } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors, fonts } from '@/lib/theme';
@@ -20,6 +21,7 @@ export function AppHeader() {
   if (!progress) return null;
   const streak = currentStreak(progress, new Date());
   const xp = progress.xp;
+  const frame = equipped(progress, 'frame');
   const compact = width < 360;
   const digits = String(xp).length + String(streak).length;
   const showName = width >= 196 + (88 + digits * 10) * Math.max(1, fontScale);
@@ -62,13 +64,13 @@ export function AppHeader() {
           color={colors.apricotInk}
           value={progress.xp}
           icon={<ApricotIcon />}
-          onPress={() => showToast(`Абрикосы: 20 за новый уровень, 5 за повтор и историю, +5 без ошибок. Их можно обменять на гранат (${HEART_PRICE}).`)}
+          onPress={() => showToast(`Абрикосы: 20 за новый уровень, 5 за повтор и историю, +5 без ошибок. На базаре есть оформление и гранаты по ${HEART_PRICE}.`)}
         />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Профиль"
           onPress={() => router.push('/profile')}
-          style={[s.me, { backgroundColor: progress.avatar === 'alim' ? colors.tint : colors.redTint }]}>
+          style={[s.me, frame && { borderColor: frame.color, borderWidth: 3 }, { backgroundColor: progress.avatar === 'alim' ? colors.tint : colors.redTint }]}>
           <Image source={avatarImages[progress.avatar]} style={s.meImg} contentFit="cover" contentPosition="top" />
         </Pressable>
       </View>
