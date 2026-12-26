@@ -26,7 +26,11 @@ export const bundled: Course = {
  * Карта (разделы и уровни) всегда из сборки: новые города, районы и уровни предложений
  * появляются вместе с версией приложения. Из базы и кэша берём слова, алфавит и истории.
  */
-function withBundledMap(c: Course): Course {
+function withBundledMap(c: Course): Course | null {
+  if (!Array.isArray(c.words) || !Array.isArray(c.letters) || !c.letters.length ||
+      !Array.isArray(c.stories) || !c.stories.length) return null;
+  const available = new Set(c.words.map((word) => word.id));
+  if (bundled.levels.some((l) => l.wordIds.some((id) => !available.has(id)))) return null;
   return { ...c, sections: bundled.sections, levels: bundled.levels };
 }
 
@@ -63,12 +67,12 @@ export async function fetchRemoteContent(): Promise<Course | null> {
       art: r.art, wordId: r.word_id, paragraphs: r.paragraphs, quiz: r.quiz,
     })),
   };
-  const available = new Set(next.words.map((word) => word.id));
-  if (bundled.levels.some((l) => l.wordIds.some((id) => !available.has(id)))) return null;
+  const checked = withBundledMap(next);
+  if (!checked) return null;
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify({ words: next.words, letters: next.letters, stories: next.stories }));
   } catch {}
-  return withBundledMap(next);
+  return checked;
 }
 
 export function wordMap(c: Course): Map<number, Word> {

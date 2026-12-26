@@ -171,3 +171,34 @@ test('перенос к существующему профилю сохраня
   assert.equal(merged.xp, account.progress!.xp);
   assert.deepEqual(mergeProgress(merged, guest.progress!), merged);
 });
+
+test('активная сессия не отправляет без согласия старую копию без владельца', async () => {
+  const local = disk(), remote = server();
+  local.setItem('doppa.progress.v1', JSON.stringify({ ...fresh(), hearts: 2 }));
+  const a = new ProgressLog(local, 'a');
+  const guest = new ProgressLog(local, null);
+  assert.equal(guest.progress?.hearts, 2);
+  await a.sync(remote, true);
+  assert.equal(a.progress, null);
+  assert.equal((await remote.read('a', '')).progress, null);
+  const oldProfile = { ...fresh(), heartsUpdatedAt: 0 };
+  assert.equal(mergeProgress(oldProfile, guest.progress!).hearts, 2);
+});
+
+test('решение оставить гостя отдельно сохраняется после перезапуска до выхода', async () => {
+  const local = disk(), remote = server();
+  const guest = new ProgressLog(local, null);
+  guest.change(start());
+  guest.change(first);
+  const a = new ProgressLog(local, 'a');
+  a.keepGuestSeparate();
+  a.change(start());
+  await a.sync(remote, true);
+  const restored = new ProgressLog(local, 'a');
+  assert.equal(restored.separateGuest, true);
+  assert.deepEqual(restored.progress?.levels, {});
+  assert.equal(new ProgressLog(local, 'b').separateGuest, false);
+  restored.forget();
+  assert.equal(new ProgressLog(local, 'a').separateGuest, false);
+  assert.deepEqual(new ProgressLog(local, null).progress, guest.progress);
+});

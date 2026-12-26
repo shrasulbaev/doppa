@@ -2,7 +2,7 @@ import { applyChange, type Change } from './progress.ts';
 import type { Progress } from './types';
 
 export type Snapshot = { version: number; through: number; progress: Progress | null };
-type Journal = { device: string; base: Snapshot; pending: Change[] };
+type Journal = { device: string; base: Snapshot; pending: Change[]; separateGuest?: boolean };
 type Disk = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 export type Remote = {
   read: (account: string, device: string) => Promise<Snapshot>;
@@ -53,9 +53,9 @@ export class ProgressLog {
     this.progress = replay(j);
     if (this.progress !== null && !isProgress(this.progress)) throw new Error('Повреждён профиль');
     if (!testMode && this.progress?.unlockAll) this.progress = { ...this.progress, unlockAll: false };
-    // Переносим v1 только один раз, после определения владельца сессии.
-    const old = disk.getItem(legacyKey);
-    if (old && !saved) {
+    // В v1 нет идентификатора владельца. Перенос в аккаунт требует подтверждения.
+    const old = !owner && !saved && disk.getItem(legacyKey);
+    if (old) {
       const value = JSON.parse(old) as Progress;
       if (!isProgress(value)) throw new Error('Повреждена локальная копия');
       if (!testMode) delete value.unlockAll;
@@ -66,6 +66,13 @@ export class ProgressLog {
   }
 
   get pending() { return this.journal.pending.length; }
+
+  get separateGuest() { return this.journal.separateGuest === true; }
+
+  keepGuestSeparate() {
+    this.journal.separateGuest = true;
+    this.persist();
+  }
 
   persist() {
     try {

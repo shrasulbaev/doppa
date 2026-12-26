@@ -16,6 +16,9 @@ export function AccountGate() {
               ? 'Проверь свободное место и доступ к хранилищу. Сохранённые данные не удалены.'
               : 'Проверь подключение к интернету и повтори загрузку. Новый профиль пока не создан.'}</T>
             <Button title="Повторить загрузку" onPress={retry} />
+            {!!progress && !!session && !!guest && (
+              <Button variant="ghost" title="Продолжить без переноса гостя" onPress={() => resolveGuest(false)} />
+            )}
           </>
         ) : guest && session && syncState === 'saved' ? (
           <>

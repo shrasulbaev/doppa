@@ -87,7 +87,7 @@ export function levelStates(levelIds: string[], done: Record<string, unknown>, u
   if (cur < 0) cur = levelIds.findIndex((id) => !done[id]);
   if (cur < 0) cur = levelIds.length;
   const states = levelIds.map((id, i): LevelState =>
-    done[id] ? 'done' : i === cur ? 'cur' : i < cur || unlockAll ? 'open' : 'lock');
+    done[id] ? 'done' : i === cur ? 'cur' : i < cur || unlockAll || preview(id) ? 'open' : 'lock');
   return { cur, states };
 }
 

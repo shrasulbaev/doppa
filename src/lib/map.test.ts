@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import course from '../../content/course.json' with { type: 'json' };
@@ -59,6 +60,7 @@ test('после Кашгара Турфан сразу доступен, учи
   for (const [n, extra] of [{}, { 'turpan-s1': 1 }, { 'turpan-s1': 1, 'turpan-s2': 1 }].entries()) {
     const map = courseMap(content, { ...done, ...extra });
     assert.equal(map.cities[1].locked, false);
+    assert.ok(canOpenCourseLevel(map, 'turpan-s2'));
     assert.deepEqual(map.current, { city: 1, district: 0, level: n });
   }
   assert.equal(courseMap(content, { ...done, 'turpan-s2': 1 }).current?.level, 0);
@@ -77,4 +79,12 @@ test('весь маршрут проходим по порядку без про
   }
   assert.equal(courseMap(content, done).current, null);
   assert.ok(all.every((l) => canOpenCourseLevel(courseMap(content, done), l.id)));
+});
+
+test('все уровни карты можно сохранить после загрузки каталога без очистки таблиц', () => {
+  const sql = readFileSync(new URL('../../supabase/seed.sql', import.meta.url), 'utf8');
+  assert.doesNotMatch(sql, /^\s*truncate\b/im);
+  const rows = sql.split('insert into levels ')[1].split('on conflict')[0];
+  const ids = [...rows.matchAll(/^\s*\('([^']+)',/gm)].map((match) => match[1]);
+  assert.deepEqual(ids.sort(), content.levels.map((level) => level.id).sort());
 });

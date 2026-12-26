@@ -1,5 +1,5 @@
 // Экран города по макету. У Кашгара карточки районов, у остальных городов сразу тропинка уровней.
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Bar, DistrictIcon, Hero, ScreenHeader, TrophyIcon } from '@/components/CourseUI';
@@ -14,8 +14,8 @@ export default function CityScreen() {
   const { content, progress } = useStore();
   if (!progress) return null;
   const { cities, current } = courseMap(content, progress.levels, progress.unlockAll);
-  const city = cities[Number(id)] ?? cities[0];
-  if (!city) return null;
+  const city = cities[Number(id)];
+  if (!city) return <Redirect href="/" />;
   const info = CITY_INFO[city.city];
   const here = current?.city === city.index ? current.district : -1;
 

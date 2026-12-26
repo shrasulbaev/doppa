@@ -2,7 +2,6 @@
 -- Запуск от администратора. Каждая запись откатывается в конце теста.
 begin;
 select set_config('request.jwt.claim.sub', (select id::text from auth.users limit 1), true);
-select set_config('test.uid', current_setting('request.jwt.claim.sub'), true);
 set local role authenticated;
 do $$
 declare
@@ -16,6 +15,9 @@ declare
   result jsonb;
 begin
   assert uid is not null;
+  if v > 0 and (select practice = '{}'::jsonb from public.profiles where id = uid) then
+    assert snapshot#>>'{progress,heartsUpdatedAt}' = '0';
+  end if;
   assert (select count(*) from public.levels) >= 129;
   assert public.save_progress(uid, 'test-device', 1, v, p) = v+1;
   assert public.save_progress(uid, 'another-device', 1, v, p) = 0;

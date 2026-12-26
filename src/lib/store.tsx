@@ -95,7 +95,7 @@ function useProfile(session: Session | null) {
     const start = setTimeout(() => {
       try {
         const current = new ProgressLog(localStorage, owner, testAuth);
-        setGuest(owner ? new ProgressLog(localStorage, null).progress : null);
+        setGuest(owner && !current.separateGuest ? new ProgressLog(localStorage, null).progress : null);
         log.current = current;
         setProgress(current.progress);
         setSyncState(owner ? 'loading' : 'saved');
@@ -150,7 +150,7 @@ function useProfile(session: Session | null) {
     try {
       const { error } = await supabase.auth.signOut({ scope: 'local' });
       if (error) throw error;
-      if (current?.progress) current.forget();
+      current?.forget();
     } catch {
       showToast('Не получилось выйти. Попробуй ещё раз.');
     }
@@ -185,6 +185,7 @@ function useProfile(session: Session | null) {
       else void sync(true);
     },
     resolveGuest: (merge: boolean) => {
+      if (!merge && owner) log.current?.keepGuestSeparate();
       if (merge && guest && owner) {
         change({ kind: 'import', value: guest, at: Date.now() });
         if (log.current?.unsaved) return;

@@ -17,6 +17,7 @@ export default function DistrictScreen() {
   const index = city?.districts.findIndex((d) => d.id === id) ?? -1;
   if (!city || index < 0) return <Redirect href="/" />;
   const d = city.districts[index];
+  if (d.states.every((state) => state === 'lock')) return <Redirect href="/" />;
   return (
     <View style={{ flex: 1, backgroundColor: colors.meadow }}>
       <ScreenHeader title={`${city.city} · ${d.title.split(' · ').pop()}`} />

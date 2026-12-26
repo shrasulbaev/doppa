@@ -32,7 +32,7 @@ begin
     'progress', jsonb_build_object(
       'name', p.name, 'avatar', p.avatar, 'xp', p.xp, 'streak', p.streak, 'lastActiveOn', p.last_active_on,
       'hearts', coalesce((p.practice->>'hearts')::int, 5),
-      'heartsUpdatedAt', coalesce((p.practice->>'heartsUpdatedAt')::bigint, (extract(epoch from now()) * 1000)::bigint),
+      'heartsUpdatedAt', coalesce((p.practice->>'heartsUpdatedAt')::bigint, 0),
       'day', p.practice->'day', 'mistakes', coalesce(p.practice->'mistakes', '{}'),
       'levels', coalesce(p.practice->'writing', '{}') || coalesce((
         select jsonb_object_agg(l.level_id, jsonb_build_object('stars', l.stars, 'completedAt', l.completed_at))
