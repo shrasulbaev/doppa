@@ -2,7 +2,6 @@
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Decision } from './Silk';
 import { useWindowDimensions, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,16 +9,20 @@ import { HEART_PRICE, MAX_HEARTS, STREAK_WEEK, STREAK_WEEK_BONUS, currentStreak 
 import { useStore } from '@/lib/store';
 import { colors, fonts } from '@/lib/theme';
 import { avatarImages } from './Avatar';
+import { Decision } from './Silk';
 import { ApricotIcon, LogoIcon, PialaIcon, PomegranateIcon } from './icons';
 
 export function AppHeader() {
   const { progress, hearts, showToast, buyHeart } = useStore();
   const [confirm, setConfirm] = useState(false);
-  const compact = useWindowDimensions().width < 360;
+  const { width, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   if (!progress) return null;
   const streak = currentStreak(progress, new Date());
   const xp = progress.xp;
+  const compact = width < 360;
+  const digits = String(xp).length + String(streak).length;
+  const showName = width >= 196 + (88 + digits * 10) * Math.max(1, fontScale);
 
   function offerHeart() {
     const about = 'Гранаты — это жизни. За ошибку отдаёшь один, за полчаса вырастает новый.';
@@ -37,7 +40,7 @@ export function AppHeader() {
       )}
       <View style={s.brand}>
         <LogoIcon size={28} />
-        {(!compact || (xp < 1000 && streak < 100)) && <Text style={[s.brandText, compact && { fontSize: 19 }]}>Doppa</Text>}
+        {showName && <Text style={[s.brandText, compact && { fontSize: 19 }]}>Doppa</Text>}
       </View>
       <View style={s.stats}>
         <Stat

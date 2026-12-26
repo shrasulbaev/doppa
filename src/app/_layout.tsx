@@ -14,6 +14,7 @@ import { cancelReminders, scheduleReminders } from '@/lib/notify';
 import { planReminders } from '@/lib/reminders';
 import { currentStreak } from '@/lib/rules';
 import { StoreProvider, useStore } from '@/lib/store';
+import { testAuth } from '@/lib/supabase';
 import { avatarNames, colors } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -67,7 +68,7 @@ function Root() {
           <Stack.Screen name="story/[id]" />
           <Stack.Screen name="profile" />
         </Stack.Protected>
-        <Stack.Protected guard={!session}>
+        <Stack.Protected guard={!session && (!registered || !testAuth)}>
           <Stack.Screen name="sign-in" />
           <Stack.Screen name="verify" />
         </Stack.Protected>

@@ -1,6 +1,7 @@
 // Поле прописи: ученик пишет пальцем поверх серой буквы, слова или связки.
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, ClipPath, Defs, Line, Path, Rect } from 'react-native-svg';
 
 import type { Glyph, Pt, TraceMode } from '@/lib/trace';
@@ -21,7 +22,8 @@ export function TracePad({ glyph, mode, ink, onInk, ghost, disabled }: {
   const [width, setWidth] = useState(0);
   const { w } = glyph;
   const { height } = useWindowDimensions();
-  const maxWidth = Math.min(w > 100 ? 560 : 340, Math.max(148, height - 435) * w / 100);
+  const { top, bottom } = useSafeAreaInsets();
+  const maxWidth = Math.min(w > 100 ? 560 : 340, Math.max(140, height - top - bottom - 426) * w / 100);
   // Высота поля всегда 100 единиц, ширина своя: у фразы поле длиннее и ниже
   const toPt = (x: number, y: number): Pt => {
     const k = w / (width || 1);

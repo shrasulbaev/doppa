@@ -291,8 +291,18 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
         <View style={ui.row}>
           <Avatar who={who} width={72} height={88} talking={talking} />
           <View style={[silk.paper, { flex: 1 }]}>
-            <Text style={[s.prompt, longText && s.promptLong, AR(step.word) && s.ar]}>{step.word.ug}</Text>
-            {!!step.word.hint && <T variant="muted">{step.word.hint}</T>}
+            {step.word.latin && !AR(step.word) ? (
+              <>
+                <T variant="eyebrow" style={{ color: colors.apricotInk }}>Латиница</T>
+                <Text style={[s.prompt, longText && s.promptLong]}>{step.word.latin}</Text>
+              </>
+            ) : !step.word.hint && (
+              <>
+                <T variant="eyebrow" style={{ color: colors.apricotInk }}>Повтори вслух</T>
+                <Text style={[s.prompt, longText && s.promptLong, AR(step.word) && s.ar]}>{step.word.ug}</Text>
+              </>
+            )}
+            {!!step.word.hint && <T>{step.word.hint}</T>}
           </View>
         </View>
         {!!step.word.forms && (
@@ -513,7 +523,6 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
         {glyph ? (
           <>
             <TracePad glyph={glyph} mode={mode} ink={ink} onInk={setInk} ghost={!!traced && !traced.ok} disabled={!!traced} />
-            <Button variant="ghost" title="Стереть" disabled={!ink.length || !!traced?.ok} onPress={() => { setInk([]); setTraced(null); }} />
           </>
         ) : (
           <T variant="muted">Для этого пропись ещё не готова.</T>
@@ -529,7 +538,10 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
       if (!r.ok && mode === 'free') miss(step);
     };
     foot = !traced ? (
-      <Button title="Проверить" disabled={!!glyph && !ink.length} onPress={verify} />
+      <View style={ui.row}>
+        {glyph && <Button variant="ghost" title="Стереть" style={{ flex: 1 }} disabled={!ink.length} onPress={() => setInk([])} />}
+        <Button title="Проверить" style={{ flex: 1.3 }} disabled={!!glyph && !ink.length} onPress={verify} />
+      </View>
     ) : traced.ok ? (
       <>
         <Verdict ok text={PRAISE[i % PRAISE.length]} />
@@ -539,9 +551,14 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
       <>
         <Verdict ok={false} text={traced.hint ?? 'Не похоже'} />
         <T variant="muted" style={{ fontSize: 14 }}>Красным пунктиром показано, как это пишется.</T>
-        {mode === 'free'
-          ? <Button title="Понятно" onPress={next} />
-          : <Button title="Ещё раз" onPress={() => { setInk([]); setTraced(null); }} />}
+        {mode === 'free' ? (
+          <View style={ui.row}>
+            <Button variant="ghost" title="Стереть" style={{ flex: 1 }} onPress={() => { setInk([]); setTraced(null); }} />
+            <Button title="Понятно" style={{ flex: 1.3 }} onPress={next} />
+          </View>
+        ) : (
+          <Button title="Ещё раз" onPress={() => { setInk([]); setTraced(null); }} />
+        )}
       </>
     );
   } else {
