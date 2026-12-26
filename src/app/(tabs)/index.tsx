@@ -36,7 +36,7 @@ export default function MapTab() {
 
   return (
     <ScrollView style={ui.screen} contentContainerStyle={{ paddingBottom: 36 }}>
-      <Panorama who={progress.avatar} city={city.index} />
+      <Panorama who={progress.avatar} city={city.city} />
       <View style={silk.front}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Открыть город ${city.city}`} onPress={() => openCity(city)}>
           <View style={ui.row}>
@@ -92,7 +92,7 @@ function CityRow({ city: c, active, last }: { city: City; active: boolean; last:
           <T variant="h2" style={active && s.white}>{c.city}</T>
           <Text style={[s.count, active && s.white]}>{c.done} / {c.total}</Text>
         </View>
-        <Text style={[silk.fine, active && s.white]}>{c.districts.length > 1 ? `${c.districts.length} районов · ${c.total} уровней` : info.tagline}</Text>
+        <Text style={[silk.fine, active && s.white]}>{c.districts.length > 1 ? `${c.districts.length} ${plural(c.districts.length, ['район', 'района', 'районов'])} · ${c.total} ${plural(c.total, ['уровень', 'уровня', 'уровней'])}` : info.tagline}</Text>
         {c.locked && c.demo.length > 0 ? (
           <View style={[ui.row, { gap: 5 }]}><PlayIcon /><Text style={s.demo}>Пробные уроки · {c.demo.length}</Text></View>
         ) : (

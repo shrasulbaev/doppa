@@ -1,4 +1,4 @@
-// Тропинка уровней одного района (или города, если район один): табличка, учитель и уровни.
+// Тропинка уровней одного района с табличкой и учителем.
 import { router } from 'expo-router';
 
 import { sceneFor } from '@/components/cityArt';
@@ -21,15 +21,16 @@ export function DistrictPath({ city, district: d, index, last }: { city: City; d
   if (!progress) return null;
   const st = d.states;
   const curIdx = st.indexOf('cur');
-  const openIdx = curIdx >= 0 ? curIdx : Math.max(0, st.indexOf('open'));
-  const many = city.districts.length > 1;
-  const name = many ? `${city.city} · ${d.title}` : city.locked ? `${city.city} · первые уровни открыты` : city.city;
-  const prev = city.districts[index - 1];
-  const sign: CitySign = d.done === d.levels.length
-    ? { eyebrow: `${name} пройден`, title: `Барикалла, ${progress.name}!`, tone: 'ok' }
-    : st.every((x) => x === 'lock')
-      ? { eyebrow: name, title: prev ? `Откроется после района ${prev.title.split(' · ').pop()}` : 'Откроется после предыдущего города', tone: 'lock' }
-      : { eyebrow: name, title: `${openIdx + 1} / ${d.levels.length}    ${d.levels[openIdx].title}`, tone: 'blue' };
+  const openIdx = curIdx >= 0 ? curIdx : st.indexOf('open');
+  const name = `${city.city} · район ${index + 1} из ${city.districts.length}`;
+  let sign: CitySign;
+  if (d.done === d.levels.length) {
+    sign = { eyebrow: `${city.city} · район ${index + 1} пройден`, title: `Барикалла, ${progress.name}!`, tone: 'ok' };
+  } else if (openIdx < 0) {
+    sign = { eyebrow: name, title: 'Пробные уроки пройдены', tone: 'ok' };
+  } else {
+    sign = { eyebrow: name, title: `${openIdx + 1} / ${d.levels.length}    ${d.levels[openIdx].title}`, tone: 'blue' };
+  }
   // Учитель стоит у текущего уровня, а когда пройдено всё — у последнего
   const teacher: Teacher | undefined = curIdx >= 0
     ? { index: curIdx, ...teacherLine(d.levels[curIdx], words) }
@@ -45,7 +46,7 @@ export function DistrictPath({ city, district: d, index, last }: { city: City; d
       sign={sign}
       teacher={teacher}
       onOpen={(level, state) => {
-        if (state === 'lock') showToast(city.locked && !isDemoLevel(level.id) ? 'Этот город скоро откроется. Попробуй первые уровни' : 'Сначала пройди предыдущий уровень');
+        if (state === 'lock') showToast(city.locked && !isDemoLevel(level.id) ? 'Сначала пройди предыдущий город' : 'Сначала пройди предыдущий уровень');
         else router.push({ pathname: '/lesson/[levelId]', params: { levelId: level.id } });
       }}
     />

@@ -14,10 +14,10 @@ export function ScreenHeader({ title }: { title: string }) {
   const { hearts, progress } = useStore();
   return (
     <View style={[s.head, { paddingTop: insets.top + 6 }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Назад" hitSlop={8} onPress={() => router.back()} style={s.back}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Назад" hitSlop={8} onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={s.back}>
         <BackIcon size={26} color={colors.ink} />
       </Pressable>
-      <Text style={s.title} numberOfLines={1}>{title}</Text>
+      <Text style={s.title} numberOfLines={2}>{title}</Text>
       <View style={s.stat} accessibilityLabel={`Гранатов: ${hearts}`}>
         <PomegranateIcon />
         <Text style={[s.statText, { color: colors.redDark }]}>{hearts}</Text>

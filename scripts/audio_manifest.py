@@ -52,7 +52,10 @@ def main() -> None:
 
     def where_level(level: dict) -> str:
         sec = sections.get(level["sectionId"], {})
-        return f'{sec.get("city", level["sectionId"])}, уровень {level["position"]} «{level["title"]}»'
+        place = sec.get("city", level["sectionId"])
+        if sec.get("title"):
+            place += " · " + sec["title"].split(" · ")[-1]
+        return f'{place}, уровень {level["position"]} «{level["title"]}»'
 
     # ---------- Слова словаря ----------
     word_uses: dict[int, list[str]] = {}

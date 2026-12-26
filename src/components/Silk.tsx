@@ -8,15 +8,19 @@ import { useStore } from '@/lib/store';
 import { colors, fonts } from '@/lib/theme';
 import type { AvatarId } from '@/lib/types';
 import { Avatar } from './Avatar';
-import { gate } from './gate';
+import { gate, skyLayer } from './gate';
+import { cityViews } from './cityArt';
 import { Button, T, ui } from './ui';
 
 const stars = [
   [21, 19], [57, 30], [85, 16], [99, 49], [147, 27], [188, 43], [224, 12], [241, 38], [314, 22],
 ].map(([x, y]) => `<path d="M${x} ${y}l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" fill="#FFF9D2"/>`).join('');
 
-function paintSky(id: string, theme?: Product, sky = '#9addfa') {
-  const base = gate.split('dpSky').join(id).replace('#9addfa', theme?.color ?? sky);
+function paintSky(id: string, theme?: Product, city?: string) {
+  const view = city && cityViews[city];
+  const drawing = view ? skyLayer + view.landscape + '</svg>' : gate;
+  const sky = view ? view.sky : '#9addfa';
+  const base = drawing.split('dpSky').join(id).replace('#9addfa', theme?.color ?? sky);
   if (theme?.id === 'sunset') {
     return base.replace('#fff4cd', '#FFE8A4').replace('#91c2ce', '#B58499').replace('#fff0ac', '#FFFBDD')
       .replace('opacity=".82"', 'opacity=".52"');
@@ -39,21 +43,15 @@ export function SkyPreview({ product }: { product: Product }) {
 }
 
 // Панорама остаётся в пропорциях рисунка на разных ширинах.
-export function Panorama({ who, compact, children, city = 0, talking }: {
-  who?: AvatarId; compact?: boolean; children?: ReactNode; city?: number; talking?: boolean;
+export function Panorama({ who, compact, children, city, talking }: {
+  who?: AvatarId; compact?: boolean; children?: ReactNode; city?: string; talking?: boolean;
 }) {
   const { progress } = useStore();
-  const theme = progress && equipped(progress, 'sky');
+  const theme = progress ? equipped(progress, 'sky') : undefined;
   const { width } = useWindowDimensions();
   const id = 'sky' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const height = Math.round(Math.min(440, width) * (compact ? 0.42 : 0.56));
-  const palettes = [
-    ['#9addfa', '#94bb79', '#ffcd7d'], ['#FFD9A0', '#ADA756', '#E2894F'],
-    ['#ADDCE7', '#82BD93', '#F3BB8A'], ['#C6C6F6', '#90BCA9', '#FFC974'],
-    ['#FFBF96', '#BBBF83', '#E99667'], ['#A8CEFA', '#6CAB96', '#F8CA9E'],
-  ];
-  const [sky, trees, wall] = palettes[city] ?? palettes[0];
-  const xml = paintSky(id, theme || undefined, sky).replace('#94bb79', trees).replace('#ffcd7d', wall);
+  const xml = paintSky(id, theme, city);
   return (
     <View pointerEvents="none" style={{ height, overflow: 'hidden', backgroundColor: colors.tint }}>
       <SvgXml xml={xml} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill} />

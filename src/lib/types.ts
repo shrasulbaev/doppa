@@ -26,7 +26,7 @@ export type Word = {
   forms?: string;
 };
 
-/** Раздел карты. У Кашгара разделы — районы города, у остальных городов по одному разделу. */
+/** Раздел карты соответствует одному учебному району города. */
 export type Section = { id: string; position: number; title: string; city: string; subtitle?: string };
 
 /**

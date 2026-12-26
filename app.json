@@ -87,7 +87,7 @@
     },
     "android": {
       "package": "app.doppa.learn",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#1B6FC2",
         "foregroundImage": "./assets/android-icon-foreground.png",

@@ -52,32 +52,142 @@
   {
    "id": "turpan",
    "position": 8,
-   "title": "Раздел 2",
-   "city": "Турфан"
+   "title": "Район 1 · Виноградник",
+   "city": "Турфан",
+   "subtitle": "Чей? Сколько? Животные"
+  },
+  {
+   "id": "turpan-2",
+   "position": 9,
+   "title": "Район 2 · Минарет Эмин",
+   "city": "Турфан",
+   "subtitle": "Местоимения и природа"
+  },
+  {
+   "id": "turpan-3",
+   "position": 10,
+   "title": "Район 3 · Тенистый двор",
+   "city": "Турфан",
+   "subtitle": "Дом, время, наш и ваш"
+  },
+  {
+   "id": "turpan-4",
+   "position": 11,
+   "title": "Район 4 · Ряды тканей",
+   "city": "Турфан",
+   "subtitle": "Одежда, действия и признаки"
   },
   {
    "id": "hotan",
-   "position": 9,
-   "title": "Раздел 3",
-   "city": "Хотан"
+   "position": 12,
+   "title": "Район 1 · Утренний базар",
+   "city": "Хотан",
+   "subtitle": "Покупки, распорядок и школа"
+  },
+  {
+   "id": "hotan-2",
+   "position": 13,
+   "title": "Район 2 · Двор ткачей",
+   "city": "Хотан",
+   "subtitle": "Семья и традиции"
+  },
+  {
+   "id": "hotan-3",
+   "position": 14,
+   "title": "Район 3 · Чайхана",
+   "city": "Хотан",
+   "subtitle": "Счёт, еда и части тела"
+  },
+  {
+   "id": "hotan-4",
+   "position": 15,
+   "title": "Район 4 · Караван",
+   "city": "Хотан",
+   "subtitle": "Животные и вопросы о них"
   },
   {
    "id": "ghulja",
-   "position": 10,
-   "title": "Раздел 4",
-   "city": "Кульджа"
+   "position": 16,
+   "title": "Район 1 · Берег Или",
+   "city": "Кульджа",
+   "subtitle": "Знакомство, гости и природа"
+  },
+  {
+   "id": "ghulja-2",
+   "position": 17,
+   "title": "Район 2 · Дом со ставнями",
+   "city": "Кульджа",
+   "subtitle": "Что это? Который час?"
+  },
+  {
+   "id": "ghulja-3",
+   "position": 18,
+   "title": "Район 3 · Школьный двор",
+   "city": "Кульджа",
+   "subtitle": "Учёба, действия и описания"
+  },
+  {
+   "id": "ghulja-4",
+   "position": 19,
+   "title": "Район 4 · Машрап",
+   "city": "Кульджа",
+   "subtitle": "Знакомые, родня и песни"
   },
   {
    "id": "aksu",
-   "position": 11,
-   "title": "Раздел 5",
-   "city": "Аксу"
+   "position": 20,
+   "title": "Район 1 · Сад абрикосов",
+   "city": "Аксу",
+   "subtitle": "«Если», «потому что» и еда"
+  },
+  {
+   "id": "aksu-2",
+   "position": 21,
+   "title": "Район 2 · Птичий двор",
+   "city": "Аксу",
+   "subtitle": "Части тела, действия и птицы"
+  },
+  {
+   "id": "aksu-3",
+   "position": 22,
+   "title": "Район 3 · Ореховая роща",
+   "city": "Аксу",
+   "subtitle": "Где и куда? Лес и дом"
+  },
+  {
+   "id": "aksu-4",
+   "position": 23,
+   "title": "Район 4 · Музарт",
+   "city": "Аксу",
+   "subtitle": "Времена года и признаки"
   },
   {
    "id": "urumqi",
-   "position": 12,
-   "title": "Раздел 6",
-   "city": "Урумчи"
+   "position": 24,
+   "title": "Район 1 · Площадь музыки",
+   "city": "Урумчи",
+   "subtitle": "Город, письмо и танцы"
+  },
+  {
+   "id": "urumqi-2",
+   "position": 25,
+   "title": "Район 2 · Большой базар",
+   "city": "Урумчи",
+   "subtitle": "Фрукты, звери и дни недели"
+  },
+  {
+   "id": "urumqi-3",
+   "position": 26,
+   "title": "Район 3 · Музейный квартал",
+   "city": "Урумчи",
+   "subtitle": "О себе, делах и городах"
+  },
+  {
+   "id": "urumqi-4",
+   "position": 27,
+   "title": "Район 4 · Озеро Тяньчи",
+   "city": "Урумчи",
+   "subtitle": "Животные и действия"
   }
  ],
  "levels": [
@@ -7843,8 +7953,6 @@
   },
   {
    "id": "turpan-s1",
-   "sectionId": "turpan",
-   "position": 1,
    "title": "Чей это?",
    "wordIds": [],
    "kind": "sentences",
@@ -7921,12 +8029,12 @@
     "gap",
     "translate",
     "listen"
-   ]
+   ],
+   "sectionId": "turpan",
+   "position": 1
   },
   {
    "id": "turpan-s2",
-   "sectionId": "turpan",
-   "position": 2,
    "title": "Три красных яблока",
    "wordIds": [],
    "kind": "sentences",
@@ -8003,7 +8111,9 @@
     "gap",
     "translate",
     "listen"
-   ]
+   ],
+   "sectionId": "turpan",
+   "position": 2
   },
   {
    "id": "turpan-1",
@@ -8021,8 +8131,8 @@
   },
   {
    "id": "turpan-2",
-   "sectionId": "turpan",
-   "position": 4,
+   "sectionId": "turpan-2",
+   "position": 1,
    "title": "Вопросы",
    "wordIds": [
     212,
@@ -8037,8 +8147,8 @@
   },
   {
    "id": "turpan-g1",
-   "sectionId": "turpan",
-   "position": 5,
+   "sectionId": "turpan-2",
+   "position": 2,
    "title": "Его и её",
    "wordIds": [],
    "kind": "phrases",
@@ -8118,8 +8228,8 @@
   },
   {
    "id": "turpan-3",
-   "sectionId": "turpan",
-   "position": 6,
+   "sectionId": "turpan-2",
+   "position": 3,
    "title": "Природа",
    "wordIds": [
     133,
@@ -8133,8 +8243,8 @@
   },
   {
    "id": "turpan-4",
-   "sectionId": "turpan",
-   "position": 7,
+   "sectionId": "turpan-3",
+   "position": 1,
    "title": "Дом",
    "wordIds": [
     175,
@@ -8148,8 +8258,8 @@
   },
   {
    "id": "turpan-5",
-   "sectionId": "turpan",
-   "position": 8,
+   "sectionId": "turpan-3",
+   "position": 2,
    "title": "Время",
    "wordIds": [
     153,
@@ -8162,8 +8272,8 @@
   },
   {
    "id": "turpan-g2",
-   "sectionId": "turpan",
-   "position": 9,
+   "sectionId": "turpan-3",
+   "position": 3,
    "title": "Наш и ваш",
    "wordIds": [],
    "kind": "phrases",
@@ -8243,8 +8353,8 @@
   },
   {
    "id": "turpan-6",
-   "sectionId": "turpan",
-   "position": 10,
+   "sectionId": "turpan-4",
+   "position": 1,
    "title": "Одежда",
    "wordIds": [
     193,
@@ -8260,8 +8370,8 @@
   },
   {
    "id": "turpan-7",
-   "sectionId": "turpan",
-   "position": 11,
+   "sectionId": "turpan-4",
+   "position": 2,
    "title": "Глаголы",
    "wordIds": [
     227,
@@ -8274,8 +8384,8 @@
   },
   {
    "id": "turpan-8",
-   "sectionId": "turpan",
-   "position": 12,
+   "sectionId": "turpan-4",
+   "position": 3,
    "title": "Какой?",
    "wordIds": [
     255,
@@ -8289,8 +8399,6 @@
   },
   {
    "id": "hotan-s1",
-   "sectionId": "hotan",
-   "position": 1,
    "title": "На базаре",
    "wordIds": [],
    "kind": "sentences",
@@ -8367,12 +8475,12 @@
     "gap",
     "translate",
     "listen"
-   ]
+   ],
+   "sectionId": "hotan",
+   "position": 1
   },
   {
    "id": "hotan-s2",
-   "sectionId": "hotan",
-   "position": 2,
    "title": "Мой день",
    "wordIds": [],
    "kind": "sentences",
@@ -8439,7 +8547,9 @@
     "gap",
     "translate",
     "listen"
-   ]
+   ],
+   "sectionId": "hotan",
+   "position": 2
   },
   {
    "id": "hotan-1",
@@ -8457,8 +8567,8 @@
   },
   {
    "id": "hotan-2",
-   "sectionId": "hotan",
-   "position": 4,
+   "sectionId": "hotan-2",
+   "position": 1,
    "title": "Культура",
    "wordIds": [
     275,
@@ -8472,8 +8582,8 @@
   },
   {
    "id": "hotan-3",
-   "sectionId": "hotan",
-   "position": 5,
+   "sectionId": "hotan-2",
+   "position": 2,
    "title": "Семья 2",
    "wordIds": [
     19,
@@ -8487,8 +8597,8 @@
   },
   {
    "id": "hotan-g1",
-   "sectionId": "hotan",
-   "position": 6,
+   "sectionId": "hotan-2",
+   "position": 3,
    "title": "Мениң атам",
    "wordIds": [],
    "kind": "phrases",
@@ -8582,8 +8692,8 @@
   },
   {
    "id": "hotan-4",
-   "sectionId": "hotan",
-   "position": 7,
+   "sectionId": "hotan-3",
+   "position": 1,
    "title": "Числа 3",
    "wordIds": [
     45,
@@ -8598,8 +8708,8 @@
   },
   {
    "id": "hotan-5",
-   "sectionId": "hotan",
-   "position": 8,
+   "sectionId": "hotan-3",
+   "position": 2,
    "title": "Еда 2",
    "wordIds": [
     85,
@@ -8613,8 +8723,8 @@
   },
   {
    "id": "hotan-6",
-   "sectionId": "hotan",
-   "position": 9,
+   "sectionId": "hotan-3",
+   "position": 3,
    "title": "Тело 2",
    "wordIds": [
     66,
@@ -8628,8 +8738,8 @@
   },
   {
    "id": "hotan-g2",
-   "sectionId": "hotan",
-   "position": 10,
+   "sectionId": "hotan-4",
+   "position": 1,
    "title": "У меня есть",
    "wordIds": [],
    "kind": "phrases",
@@ -8703,8 +8813,8 @@
   },
   {
    "id": "hotan-7",
-   "sectionId": "hotan",
-   "position": 11,
+   "sectionId": "hotan-4",
+   "position": 2,
    "title": "Животные 2",
    "wordIds": [
     110,
@@ -8717,8 +8827,8 @@
   },
   {
    "id": "hotan-8",
-   "sectionId": "hotan",
-   "position": 12,
+   "sectionId": "hotan-4",
+   "position": 3,
    "title": "Вопросы 2",
    "wordIds": [
     217,
@@ -8734,8 +8844,6 @@
   },
   {
    "id": "ghulja-s1",
-   "sectionId": "ghulja",
-   "position": 1,
    "title": "Знакомство",
    "wordIds": [],
    "kind": "sentences",
@@ -8813,12 +8921,12 @@
     "gap",
     "translate",
     "listen"
-   ]
+   ],
+   "sectionId": "ghulja",
+   "position": 1
   },
   {
    "id": "ghulja-s2",
-   "sectionId": "ghulja",
-   "position": 2,
    "title": "В гостях",
    "wordIds": [],
    "kind": "sentences",
@@ -8895,7 +9003,9 @@
     "gap",
     "translate",
     "listen"
-   ]
+   ],
+   "sectionId": "ghulja",
+   "position": 2
   },
   {
    "id": "ghulja-1",
@@ -8915,8 +9025,8 @@
   },
   {
    "id": "ghulja-2",
-   "sectionId": "ghulja",
-   "position": 4,
+   "sectionId": "ghulja-2",
+   "position": 1,
    "title": "Дом 2",
    "wordIds": [
     181,
@@ -8930,8 +9040,8 @@
   },
   {
    "id": "ghulja-g1",
-   "sectionId": "ghulja",
-   "position": 5,
+   "sectionId": "ghulja-2",
+   "position": 2,
    "title": "Это…",
    "wordIds": [],
    "kind": "phrases",
@@ -9013,8 +9123,8 @@
   },
   {
    "id": "ghulja-3",
-   "sectionId": "ghulja",
-   "position": 6,
+   "sectionId": "ghulja-2",
+   "position": 3,
    "title": "Время 2",
    "wordIds": [
     158,
@@ -9027,8 +9137,8 @@
   },
   {
    "id": "ghulja-4",
-   "sectionId": "ghulja",
-   "position": 7,
+   "sectionId": "ghulja-3",
+   "position": 1,
    "title": "Глаголы 2",
    "wordIds": [
     232,
@@ -9041,8 +9151,8 @@
   },
   {
    "id": "ghulja-5",
-   "sectionId": "ghulja",
-   "position": 8,
+   "sectionId": "ghulja-3",
+   "position": 2,
    "title": "Какой? 2",
    "wordIds": [
     261,
@@ -9057,8 +9167,8 @@
   },
   {
    "id": "ghulja-6",
-   "sectionId": "ghulja",
-   "position": 9,
+   "sectionId": "ghulja-3",
+   "position": 3,
    "title": "Школа 2",
    "wordIds": [
     206,
@@ -9072,8 +9182,8 @@
   },
   {
    "id": "ghulja-g2",
-   "sectionId": "ghulja",
-   "position": 10,
+   "sectionId": "ghulja-4",
+   "position": 1,
    "title": "Я ученик",
    "wordIds": [],
    "kind": "phrases",
@@ -9151,8 +9261,8 @@
   },
   {
    "id": "ghulja-7",
-   "sectionId": "ghulja",
-   "position": 11,
+   "sectionId": "ghulja-4",
+   "position": 2,
    "title": "Культура 2",
    "wordIds": [
     281,
@@ -9166,8 +9276,8 @@
   },
   {
    "id": "ghulja-8",
-   "sectionId": "ghulja",
-   "position": 12,
+   "sectionId": "ghulja-4",
+   "position": 3,
    "title": "Семья 3",
    "wordIds": [
     26,
@@ -9181,8 +9291,6 @@
   },
   {
    "id": "aksu-s1",
-   "sectionId": "aksu",
-   "position": 1,
    "title": "Потому что",
    "wordIds": [],
    "kind": "sentences",
@@ -9250,12 +9358,12 @@
     "gap",
     "translate",
     "listen"
-   ]
+   ],
+   "sectionId": "aksu",
+   "position": 1
   },
   {
    "id": "aksu-s2",
-   "sectionId": "aksu",
-   "position": 2,
    "title": "Если",
    "wordIds": [],
    "kind": "sentences",
@@ -9324,7 +9432,9 @@
     "gap",
     "translate",
     "listen"
-   ]
+   ],
+   "sectionId": "aksu",
+   "position": 2
   },
   {
    "id": "aksu-1",
@@ -9344,8 +9454,8 @@
   },
   {
    "id": "aksu-2",
-   "sectionId": "aksu",
-   "position": 4,
+   "sectionId": "aksu-2",
+   "position": 1,
    "title": "Тело 3",
    "wordIds": [
     72,
@@ -9360,8 +9470,8 @@
   },
   {
    "id": "aksu-g1",
-   "sectionId": "aksu",
-   "position": 5,
+   "sectionId": "aksu-2",
+   "position": 2,
    "title": "Я пью чай",
    "wordIds": [],
    "kind": "phrases",
@@ -9451,8 +9561,8 @@
   },
   {
    "id": "aksu-3",
-   "sectionId": "aksu",
-   "position": 6,
+   "sectionId": "aksu-2",
+   "position": 3,
    "title": "Животные 3",
    "wordIds": [
     115,
@@ -9466,8 +9576,8 @@
   },
   {
    "id": "aksu-4",
-   "sectionId": "aksu",
-   "position": 7,
+   "sectionId": "aksu-3",
+   "position": 1,
    "title": "Природа 3",
    "wordIds": [
     146,
@@ -9482,8 +9592,8 @@
   },
   {
    "id": "aksu-5",
-   "sectionId": "aksu",
-   "position": 8,
+   "sectionId": "aksu-3",
+   "position": 2,
    "title": "Дом 3",
    "wordIds": [
     187,
@@ -9497,8 +9607,8 @@
   },
   {
    "id": "aksu-g2",
-   "sectionId": "aksu",
-   "position": 9,
+   "sectionId": "aksu-3",
+   "position": 3,
    "title": "Где? Куда?",
    "wordIds": [],
    "kind": "phrases",
@@ -9584,8 +9694,8 @@
   },
   {
    "id": "aksu-6",
-   "sectionId": "aksu",
-   "position": 10,
+   "sectionId": "aksu-4",
+   "position": 1,
    "title": "Время 3",
    "wordIds": [
     163,
@@ -9599,8 +9709,8 @@
   },
   {
    "id": "aksu-7",
-   "sectionId": "aksu",
-   "position": 11,
+   "sectionId": "aksu-4",
+   "position": 2,
    "title": "Глаголы 3",
    "wordIds": [
     237,
@@ -9614,8 +9724,8 @@
   },
   {
    "id": "aksu-8",
-   "sectionId": "aksu",
-   "position": 12,
+   "sectionId": "aksu-4",
+   "position": 3,
    "title": "Какой? 3",
    "wordIds": [
     264,
@@ -9630,8 +9740,6 @@
   },
   {
    "id": "urumqi-s1",
-   "sectionId": "urumqi",
-   "position": 1,
    "title": "Текст: мой город",
    "wordIds": [],
    "kind": "sentences",
@@ -9698,12 +9806,12 @@
     "gap",
     "translate",
     "listen"
-   ]
+   ],
+   "sectionId": "urumqi",
+   "position": 1
   },
   {
    "id": "urumqi-s2",
-   "sectionId": "urumqi",
-   "position": 2,
    "title": "Текст: письмо другу",
    "wordIds": [],
    "kind": "sentences",
@@ -9768,7 +9876,9 @@
     "gap",
     "translate",
     "listen"
-   ]
+   ],
+   "sectionId": "urumqi",
+   "position": 2
   },
   {
    "id": "urumqi-1",
@@ -9787,8 +9897,8 @@
   },
   {
    "id": "urumqi-2",
-   "sectionId": "urumqi",
-   "position": 4,
+   "sectionId": "urumqi-2",
+   "position": 1,
    "title": "Еда 4",
    "wordIds": [
     98,
@@ -9803,8 +9913,8 @@
   },
   {
    "id": "urumqi-3",
-   "sectionId": "urumqi",
-   "position": 5,
+   "sectionId": "urumqi-2",
+   "position": 2,
    "title": "Животные 4",
    "wordIds": [
     121,
@@ -9818,8 +9928,8 @@
   },
   {
    "id": "urumqi-4",
-   "sectionId": "urumqi",
-   "position": 6,
+   "sectionId": "urumqi-2",
+   "position": 3,
    "title": "Время 4",
    "wordIds": [
     169,
@@ -9833,8 +9943,8 @@
   },
   {
    "id": "urumqi-g1",
-   "sectionId": "urumqi",
-   "position": 7,
+   "sectionId": "urumqi-3",
+   "position": 1,
    "title": "О себе",
    "wordIds": [],
    "kind": "phrases",
@@ -9912,8 +10022,8 @@
   },
   {
    "id": "urumqi-5",
-   "sectionId": "urumqi",
-   "position": 8,
+   "sectionId": "urumqi-3",
+   "position": 2,
    "title": "Глаголы 4",
    "wordIds": [
     243,
@@ -9927,8 +10037,8 @@
   },
   {
    "id": "urumqi-6",
-   "sectionId": "urumqi",
-   "position": 9,
+   "sectionId": "urumqi-3",
+   "position": 3,
    "title": "Культура 4",
    "wordIds": [
     293,
@@ -9942,8 +10052,8 @@
   },
   {
    "id": "urumqi-7",
-   "sectionId": "urumqi",
-   "position": 10,
+   "sectionId": "urumqi-4",
+   "position": 1,
    "title": "Животные 5",
    "wordIds": [
     127,
@@ -9957,8 +10067,8 @@
   },
   {
    "id": "urumqi-8",
-   "sectionId": "urumqi",
-   "position": 11,
+   "sectionId": "urumqi-4",
+   "position": 2,
    "title": "Глаголы 5",
    "wordIds": [
     249,

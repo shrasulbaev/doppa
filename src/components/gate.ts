@@ -1,5 +1,5 @@
 // Панорама из проекта Doppa. Рисунок в координатах 336 × 192.
-export const gate = `<svg viewBox="0 0 336 192" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
+export const skyLayer = `<svg viewBox="0 0 336 192" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
 <defs>
 <linearGradient id="dpSky" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0" stop-color="#9addfa"/><stop offset="1" stop-color="#fff4cd"/></linearGradient>    </defs>
 <path d="M0 0H336V192H0Z" fill="url(#dpSky)"/>
@@ -8,7 +8,9 @@ export const gate = `<svg viewBox="0 0 336 192" preserveAspectRatio="xMidYMax sl
 <path d="M-13 63Q-5 51 16 52Q34 18 55 50Q75 46 85 63Z"/>
 <path d="M162 32Q168 21 187 23Q204 1 214 25Q228 22 236 32Z"/>
 <path d="M267 82Q284 62 296 69Q309 42 330 69L356 82Z"/></g>
-<path d="M0 129L84 68L129 100L164 82L222 109L298 77L359 104V190H0Z" fill="#91c2ce"/>
+`;
+
+export const gate = skyLayer + `<path d="M0 129L84 68L129 100L164 82L222 109L298 77L359 104V190H0Z" fill="#91c2ce"/>
 <path d="M0 140Q78 82 184 116Q265 142 336 95V192H0Z" fill="#90b89d"/>
 <g transform="translate(-14 164)">
 <path d="M0 0V-39H22V-59H56V-44H82V0Z" fill="#f1ab64"/>

@@ -1,12 +1,12 @@
-"""Собирает карту уровней в content/course.json: Кашгар из 7 районов по 10 уровней
-и по 2 уровня предложений в начале остальных городов.
+"""Собирает карту из 27 районов в content/course.json.
+В Кашгаре семь районов, в каждом следующем городе четыре.
 
 Все уйгурские предложения ниже — черновик, составленный без носителя языка.
 Их нужно проверить: таблица для проверки собирается scripts/audio_manifest.py.
 
 Запуск: python3 scripts/build_levels.py
-Скрипт можно запускать повторно: он строит Кашгар заново, а у остальных городов
-заменяет только свои уровни (id с «-s»), не трогая старые.
+Скрипт можно запускать повторно. Уроки слов и грамматики читаются по прежним
+идентификаторам независимо от разбиения на районы в предыдущей сборке.
 """
 import json
 from pathlib import Path
@@ -392,14 +392,45 @@ CITY_LEVELS = {
 }
 
 
+# Учебные районы. Последнее поле задаёт суффиксы стабильных ID в порядке
+# прохождения. У каждого города два пробных урока в первом районе.
+CITY_DISTRICTS = {
+    "turpan": ("Турфан", [
+        ("Виноградник", "Чей? Сколько? Животные", ("s1", "s2", "1")),
+        ("Минарет Эмин", "Местоимения и природа", ("2", "g1", "3")),
+        ("Тенистый двор", "Дом, время, наш и ваш", ("4", "5", "g2")),
+        ("Ряды тканей", "Одежда, действия и признаки", ("6", "7", "8")),
+    ]),
+    "hotan": ("Хотан", [
+        ("Утренний базар", "Покупки, распорядок и школа", ("s1", "s2", "1")),
+        ("Двор ткачей", "Семья и традиции", ("2", "3", "g1")),
+        ("Чайхана", "Счёт, еда и части тела", ("4", "5", "6")),
+        ("Караван", "Животные и вопросы о них", ("g2", "7", "8")),
+    ]),
+    "ghulja": ("Кульджа", [
+        ("Берег Или", "Знакомство, гости и природа", ("s1", "s2", "1")),
+        ("Дом со ставнями", "Что это? Который час?", ("2", "g1", "3")),
+        ("Школьный двор", "Учёба, действия и описания", ("4", "5", "6")),
+        ("Машрап", "Знакомые, родня и песни", ("g2", "7", "8")),
+    ]),
+    "aksu": ("Аксу", [
+        ("Сад абрикосов", "«Если», «потому что» и еда", ("s1", "s2", "1")),
+        ("Птичий двор", "Части тела, действия и птицы", ("2", "g1", "3")),
+        ("Ореховая роща", "Где и куда? Лес и дом", ("4", "5", "g2")),
+        ("Музарт", "Времена года и признаки", ("6", "7", "8")),
+    ]),
+    "urumqi": ("Урумчи", [
+        ("Площадь музыки", "Город, письмо и танцы", ("s1", "s2", "1")),
+        ("Большой базар", "Фрукты, звери и дни недели", ("2", "3", "4")),
+        ("Музейный квартал", "О себе, делах и городах", ("g1", "5", "6")),
+        ("Озеро Тяньчи", "Животные и действия", ("7", "8")),
+    ]),
+}
+
+
 def main() -> None:
     course = json.loads(COURSE.read_text(encoding="utf-8"))
     old = {l["id"]: l for l in course["levels"]}
-    # Старые уровни Кашгара переезжают в районы, остальные города остаются как были
-    others = [l for l in course["levels"] if l["sectionId"] != "kashgar" and not l["sectionId"].startswith("kashgar-")
-              and "-s" not in l["id"]]
-    others_sections = [s for s in course["sections"] if not s["id"].startswith("kashgar")]
-
     sections, levels = [], []
     by_id: dict[str, dict] = {}
 
@@ -445,15 +476,28 @@ def main() -> None:
                 district_words.setdefault(d, []).extend(lvl["wordIds"])
         assert len(plan) == 10, title
 
-    for i, sec in enumerate(others_sections):
-        sections.append(dict(sec, position=len(DISTRICTS) + i + 1))
-        new = CITY_LEVELS.get(sec["id"], [])
-        for n, (title_, rule_, rows) in enumerate(new, start=1):
-            add({"id": f"{sec['id']}-s{n}", "sectionId": sec["id"], "position": n, "title": title_, "wordIds": [],
-                 "kind": "sentences", "rule": rule_, "items": rows, "tasks": ["build", "gap", "translate", "listen"]})
-        rest = sorted((l for l in others if l["sectionId"] == sec["id"]), key=lambda l: l["position"])
-        for n, l in enumerate(rest, start=len(new) + 1):
-            add(dict(l, position=n))
+    for prefix, (city, plan) in CITY_DISTRICTS.items():
+        demos = {
+            f"{prefix}-s{n}": {"id": f"{prefix}-s{n}", "title": title, "wordIds": [],
+                              "kind": "sentences", "rule": rule, "items": rows,
+                              "tasks": ["build", "gap", "translate", "listen"]}
+            for n, (title, rule, rows) in enumerate(CITY_LEVELS[prefix], start=1)
+        }
+        for number, (name, theme, suffixes) in enumerate(plan, start=1):
+            # Первый район наследует прежнюю ссылку города и ключ раздела в базе.
+            sec_id = prefix if number == 1 else f"{prefix}-{number}"
+            sections.append({"id": sec_id, "position": len(sections) + 1, "title": f"Район {number} · {name}",
+                             "city": city, "subtitle": theme})
+            for position, suffix in enumerate(suffixes, start=1):
+                key = f"{prefix}-{suffix}"
+                source = demos[key] if key in demos else old[key]
+                add(dict(source, sectionId=sec_id, position=position))
+        if not demos.keys() <= by_id.keys():
+            raise ValueError(f"В плане {city} пропущены пробные уровни")
+
+    missing = {key for key in old if key.partition("-")[0] in CITY_DISTRICTS and key not in by_id}
+    if missing or len(levels) != len(by_id):
+        raise ValueError(f"Проверьте план районов. Есть повторы или пропущенные уроки {sorted(missing)}")
 
     course["sections"] = sections
     course["levels"] = levels

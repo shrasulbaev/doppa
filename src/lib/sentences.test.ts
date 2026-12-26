@@ -122,11 +122,15 @@ test('Кашгар: 7 районов по 10 уровней, в остальны
   const kashgar = course.sections.filter((s) => s.city === 'Кашгар');
   assert.equal(kashgar.length, 7);
   for (const s of kashgar) assert.equal(levels.filter((l) => l.sectionId === s.id).length, 10, s.title);
-  for (const s of course.sections.filter((x) => x.city !== 'Кашгар')) {
-    const own = levels.filter((l) => l.sectionId === s.id).sort((a, b) => a.position - b.position);
-    assert.deepEqual(own.slice(0, 2).map((l) => l.id), [`${s.id}-s1`, `${s.id}-s2`], s.city);
-    assert.ok(own.slice(0, 2).every((l) => l.kind === 'sentences'));
-    assert.ok(own.length > 2, `${s.city}: старые уровни на месте`);
+  for (const city of new Set(course.sections.map(s => s.city))) {
+    if (city === 'Кашгар') continue;
+    const districts = course.sections.filter(s => s.city === city);
+    assert.equal(districts.length, 4);
+    const own = districts.flatMap(d => levels.filter(l => l.sectionId === d.id).sort((a, b) => a.position - b.position));
+    const prefix = districts[0].id;
+    assert.deepEqual(own.slice(0, 2).map(l => l.id), [`${prefix}-s1`, `${prefix}-s2`], city);
+    assert.ok(own.slice(0, 2).every(l => l.kind === 'sentences'));
+    assert.equal(own.length, city === 'Урумчи' ? 11 : 12, city);
   }
 });
 
