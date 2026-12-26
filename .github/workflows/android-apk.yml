@@ -4,6 +4,11 @@ name: Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Опубликовать APK в Releases'
+        type: boolean
+        default: true
   pull_request:
   push:
     branches: [main]
@@ -38,6 +43,7 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
       # Ссылка для скачивания прямо на телефон: GitHub → Releases
       - name: Publish to Releases
+        if: github.event_name != 'workflow_dispatch' || inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
