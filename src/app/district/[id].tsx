@@ -1,5 +1,5 @@
 // Экран района: тропинка из его уровней.
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
 import { ScreenHeader } from '@/components/CourseUI';
@@ -15,7 +15,7 @@ export default function DistrictScreen() {
   const { cities } = courseMap(content, progress.levels, progress.unlockAll);
   const city = cities.find((c) => c.districts.some((d) => d.id === id));
   const index = city?.districts.findIndex((d) => d.id === id) ?? -1;
-  if (!city || index < 0) return null;
+  if (!city || index < 0) return <Redirect href="/" />;
   const d = city.districts[index];
   return (
     <View style={{ flex: 1, backgroundColor: colors.meadow }}>

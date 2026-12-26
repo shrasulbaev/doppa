@@ -24,7 +24,7 @@ export default function MapTab() {
   if (!progress) return null;
   const { cities, current } = courseMap(content, progress.levels, progress.unlockAll);
   const curCity = current?.city ?? cities.length - 1;
-  const passed = cities.filter((c) => c.total > 0 && c.done === c.total).length;
+  const passed = current?.city ?? cities.length;
 
   // Дорога змейкой: узлы городов по очереди слева и справа
   const xs = (i: number) => (i % 2 === 0 ? NODE_L : width * NODE_R);
@@ -135,7 +135,7 @@ function CityRow({ city: c, x, y, width, current, goTo }: {
             accessibilityRole="button"
             onPress={() => (goTo ? router.push({ pathname: '/lesson/[levelId]', params: { levelId: goTo } }) : openCity(c))}
             style={({ pressed }) => [s.go, pressed && { transform: [{ translateY: 2 }], shadowOffset: { width: 0, height: 1 } }]}>
-            <Text style={s.goText}>{c.done ? 'ПРОДОЛЖИТЬ' : 'НАЧАТЬ'}</Text>
+            <Text style={s.goText}>{allDone ? 'ПОВТОРИТЬ' : c.done ? 'ПРОДОЛЖИТЬ' : 'НАЧАТЬ'}</Text>
           </Pressable>
         )}
       </View>

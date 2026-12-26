@@ -3,7 +3,7 @@
 // Ошибочные задания повторяются в конце урока и запоминаются для «Работы над ошибками».
 // Тот же экран ведёт уроки арабской графики: там поле ug записано арабицей.
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,9 +15,10 @@ import { TracePad } from '@/components/TracePad';
 import { Bubble, Button, ProgressBar, SpeakButton, T, TopBar, ui } from '@/components/ui';
 import { levelWords } from '@/lib/content';
 import { buildLesson, buildPhraseLesson, checkBuild, checkChoose, isPhrase, levelPhrases, shuffle, starsFor, type Step } from '@/lib/lesson';
-import { REVIEW_ID, buildReview, reviewItems } from '@/lib/review';
+import { canOpenCourseLevel, courseMap } from '@/lib/map';
+import { REVIEW_ID, REVIEW_MIN, buildReview, reviewItems } from '@/lib/review';
 import { buildSentenceLesson, buildWordReview, checkGap, checkTiles } from '@/lib/sentences';
-import { HEART_PRICE, REPEAT_REWARDS_PER_DAY, STREAK_WEEK, dayStats, nextHeartIn, type Reward } from '@/lib/rules';
+import { HEART_PRICE, REPEAT_REWARDS_PER_DAY, STREAK_WEEK, dayStats, levelStates, nextHeartIn, type Reward } from '@/lib/rules';
 import { GLYPHS } from '@/lib/glyphs';
 import { checkTrace, type Pt, type TraceResult } from '@/lib/trace';
 import { useSpeech } from '@/lib/speech';
@@ -30,10 +31,14 @@ const PRAISE = ['Барикалла!', 'Верно!', 'Отлично!', 'Так
 
 export default function LessonScreen() {
   const { levelId } = useLocalSearchParams<{ levelId: string }>();
-  const { content, words, completeLevel, noteMistake } = useStore();
+  const { content, words, progress, completeLevel, noteMistake } = useStore();
+  if (!progress) return null;
+  const { levels, unlockAll } = progress;
   if (levelId === REVIEW_ID) return <ReviewLesson />;
   const writing = isWritingLevel(levelId) ? WRITING_LEVELS.find((l) => l.id === levelId) : undefined;
   if (writing) {
+    const { states } = levelStates(WRITING_LEVELS.map((l) => l.id), levels, unlockAll);
+    if (states[WRITING_LEVELS.indexOf(writing)] === 'lock') return <Redirect href="/alphabet" />;
     const unit = { letters: 'новых букв', trace: writing.phrases ? 'фраз написано' : writing.wordIds ? 'слов написано' : 'букв написано', forms: 'форм букв', read: 'слов прочитано', write: 'слов написано', phrases: 'фраз прочитано' }[writing.kind];
     return (
       <Lesson
@@ -47,7 +52,7 @@ export default function LessonScreen() {
     );
   }
   const level = content.levels.find((l) => l.id === levelId);
-  if (!level) return null;
+  if (!level || !canOpenCourseLevel(courseMap(content, levels, unlockAll), level.id)) return <Redirect href="/" />;
   const phrases = level.kind === 'phrases';
   const sentences = level.kind === 'sentences';
   const items = phrases || sentences ? levelPhrases(level) : levelWords(level, words);
@@ -81,6 +86,7 @@ function ReviewLesson() {
   const { content, progress, noteMistake, clearMistake, completeReview } = useStore();
   const [items] = useState(() => reviewItems(progress?.mistakes, content));
   const failed = useRef(new Set<string>());
+  if (items.length < REVIEW_MIN) return <Redirect href="/" />;
   const keyOf = new Map(items.map((it) => [it.word.ug, it]));
   return (
     <Lesson
@@ -169,7 +175,7 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
 
-  if (outOfHearts) return <NoHearts who={who} onExit={() => router.back()} onBought={() => setOutOfHearts(false)} />;
+  if (outOfHearts && hearts <= 0) return <NoHearts who={who} onExit={() => router.back()} onBought={() => setOutOfHearts(false)} />;
   if (result) return <Result who={who} title={title} unit={unit} count={count ?? introduced.size} mistakes={mistakes} {...result} />;
   if (!step) return <Broken who={who} text="В этом уровне пока нет заданий." />;
 
@@ -718,7 +724,7 @@ function Broken({ who, text }: { who: AvatarId; text: string }) {
 function NoHearts({ who, onExit, onBought }: { who: AvatarId; onExit: () => void; onBought: () => void }) {
   const insets = useSafeAreaInsets();
   const { progress, buyHeart } = useStore();
-  const [now] = useState(() => Date.now());
+  const now = Date.now();
   const mins = progress ? Math.ceil(nextHeartIn(progress, now) / 60000) : 0;
   const xp = progress?.xp ?? 0;
   const canBuy = xp >= HEART_PRICE;

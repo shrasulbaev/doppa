@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import course from '../../content/course.json' with { type: 'json' };
-import { courseMap } from './map.ts';
+import { canOpenCourseLevel, courseMap } from './map.ts';
 import type { Course } from './types.ts';
 
 const content = course as unknown as Course;
@@ -38,4 +38,43 @@ test('карта: прогресс считается по районам, те�
   assert.equal(cities[0].districts[0].done, 10);
   assert.equal(cities[0].done, 10);
   assert.deepEqual(current, { city: 0, district: 1, level: 0 });
+});
+
+test('пробные уроки не передвигают маршрут даже при прохождении обоих в последнем городе', () => {
+  for (const done of [{ 'urumqi-s1': 1 }, { 'urumqi-s1': 1, 'urumqi-s2': 1 }, { 'urumqi-1': 1 }]) {
+    const map = courseMap(content, done);
+    assert.deepEqual(map.current, { city: 0, district: 0, level: 0 });
+    assert.ok(map.cities.slice(1).every((c) => c.locked));
+    assert.equal(map.cities[0].districts[0].states[1], 'lock');
+    assert.equal(map.cities[5].districts[0].states[3], 'lock');
+    assert.equal(canOpenCourseLevel(map, 'k1-2'), false);
+    assert.equal(canOpenCourseLevel(map, 'urumqi-s2'), true);
+    assert.equal(canOpenCourseLevel(map, 'unknown'), false);
+  }
+});
+
+test('после Кашгара Турфан сразу доступен, учитываются заранее решённые задания', () => {
+  const first = courseMap(content, {}).cities[0].districts.flatMap((d) => d.levels);
+  const done = Object.fromEntries(first.map((l) => [l.id, 1]));
+  for (const [n, extra] of [{}, { 'turpan-s1': 1 }, { 'turpan-s1': 1, 'turpan-s2': 1 }].entries()) {
+    const map = courseMap(content, { ...done, ...extra });
+    assert.equal(map.cities[1].locked, false);
+    assert.deepEqual(map.current, { city: 1, district: 0, level: n });
+  }
+  assert.equal(courseMap(content, { ...done, 'turpan-s2': 1 }).current?.level, 0);
+});
+
+test('весь маршрут проходим по порядку без пропусков, затем доступен повтор', () => {
+  const done: Record<string, number> = {};
+  const all = courseMap(content, {}).cities.flatMap((c) => c.districts.flatMap((d) => d.levels));
+  for (const l of all) {
+    const map = courseMap(content, done);
+    const here = map.current!;
+    assert.equal(map.cities[here.city].districts[here.district].levels[here.level].id, l.id);
+    assert.ok(!map.cities[here.city].locked);
+    assert.equal(map.cities.flatMap((c) => c.districts.flatMap((d) => d.states)).filter((s) => s === 'cur').length, 1);
+    done[l.id] = 1;
+  }
+  assert.equal(courseMap(content, done).current, null);
+  assert.ok(all.every((l) => canOpenCourseLevel(courseMap(content, done), l.id)));
 });

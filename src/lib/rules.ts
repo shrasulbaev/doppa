@@ -80,9 +80,9 @@ export type LevelState = 'done' | 'cur' | 'open' | 'lock';
  * поэтому новый уровень, добавленный позади, не откатывает ученика назад, а просто открыт.
  * С unlockAll (тестовая учётка) открыты все уровни.
  */
-export function levelStates(levelIds: string[], done: Record<string, unknown>, unlockAll = false): { cur: number; states: LevelState[] } {
+export function levelStates(levelIds: string[], done: Record<string, unknown>, unlockAll = false, preview: (id: string) => boolean = () => false): { cur: number; states: LevelState[] } {
   let last = -1;
-  levelIds.forEach((id, i) => { if (done[id]) last = i; });
+  levelIds.forEach((id, i) => { if (done[id] && !preview(id)) last = i; });
   let cur = levelIds.findIndex((id, i) => i > last && !done[id]);
   if (cur < 0) cur = levelIds.findIndex((id) => !done[id]);
   if (cur < 0) cur = levelIds.length;
