@@ -723,8 +723,7 @@ function Broken({ who, text }: { who: AvatarId; text: string }) {
 
 function NoHearts({ who, onExit, onBought }: { who: AvatarId; onExit: () => void; onBought: () => void }) {
   const insets = useSafeAreaInsets();
-  const { progress, buyHeart } = useStore();
-  const now = Date.now();
+  const { progress, buyHeart, now } = useStore();
   const mins = progress ? Math.ceil(nextHeartIn(progress, now) / 60000) : 0;
   const xp = progress?.xp ?? 0;
   const canBuy = xp >= HEART_PRICE;

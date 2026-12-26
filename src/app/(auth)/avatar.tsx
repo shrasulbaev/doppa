@@ -13,14 +13,14 @@ import type { AvatarId } from '@/lib/types';
 
 export default function AvatarPick() {
   const insets = useSafeAreaInsets();
-  const { startProgress } = useStore();
+  const { startProgress, session, signOut } = useStore();
   const [pick, setPick] = useState<AvatarId>('raihan');
   const [name, setName] = useState('');
 
   return (
     <KeyboardAvoidingView style={ui.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={{ paddingTop: insets.top }}>
-        <TopBar onPress={() => router.back()}><ProgressBar value={1} /></TopBar>
+        <TopBar onPress={() => session ? signOut() : router.back()}><ProgressBar value={1} /></TopBar>
       </View>
       <ScrollView contentContainerStyle={[ui.pad, { flexGrow: 1, gap: 18, paddingBottom: insets.bottom + 16 }]} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 6 }}>

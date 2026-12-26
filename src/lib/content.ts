@@ -7,7 +7,6 @@ import { supabase } from './supabase';
 import type { Course, Level, Story, Word } from './types';
 
 const CACHE_KEY = 'doppa.content.v1';
-const LEVEL_KINDS = ['words', 'phrases', 'sentences'];
 
 /** Без голоса уровень «Аудирование» состоит из текстовых заданий, поэтому и называем его иначе */
 function textOnlyTitles(levels: Level[]): Level[] {
@@ -43,25 +42,19 @@ export function readCachedContent(): Course | null {
 /** Загружает контент из Supabase. Возвращает null, если сервер не подключён или недоступен. */
 export async function fetchRemoteContent(): Promise<Course | null> {
   if (!supabase) return null;
-  const [w, s, l, a, st] = await Promise.all([
+  const [w, a, st] = await Promise.all([
     supabase.from('words').select('*').order('id'),
-    supabase.from('sections').select('*').order('position'),
-    supabase.from('levels').select('*').order('position'),
     supabase.from('letters').select('*').order('position'),
     supabase.from('stories').select('*').order('position'),
   ]);
-  if (w.error || s.error || l.error || a.error || st.error || !w.data?.length) return null;
+  if (w.error || a.error || st.error || !w.data?.length || !a.data?.length || !st.data?.length) return null;
   const next: Course = {
     words: w.data.map((r) => ({
       id: r.id, topic: r.topic, ug: r.ug, arabic: r.arabic, latin: r.latin, ru: r.ru,
       ruShort: r.ru_short, pos: r.pos, status: r.review_status, audio: r.audio_file,
     })),
-    sections: s.data.map((r) => ({ id: r.id, position: r.position, title: r.title, city: r.city })),
-    // Уровни новых видов, которых эта версия приложения не умеет показывать, пропускаем
-    levels: l.data.filter((r) => LEVEL_KINDS.includes(r.kind ?? 'words')).map((r) => ({
-      id: r.id, sectionId: r.section_id, position: r.position, title: r.title, wordIds: r.word_ids,
-      kind: r.kind ?? 'words', rule: r.rule, items: r.items,
-    })),
+    sections: bundled.sections,
+    levels: bundled.levels,
     letters: a.data.map((r) => ({
       upper: r.upper, arabic: r.arabic, exampleWordId: r.example_word_id, uyghur: r.is_uyghur,
     })),
@@ -70,8 +63,10 @@ export async function fetchRemoteContent(): Promise<Course | null> {
       art: r.art, wordId: r.word_id, paragraphs: r.paragraphs, quiz: r.quiz,
     })),
   };
+  const available = new Set(next.words.map((word) => word.id));
+  if (bundled.levels.some((l) => l.wordIds.some((id) => !available.has(id)))) return null;
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(next));
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ words: next.words, letters: next.letters, stories: next.stories }));
   } catch {}
   return withBundledMap(next);
 }

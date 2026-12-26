@@ -1,11 +1,11 @@
 // Подтверждение кода. Вернувшийся ученик сразу попадает на карту, новый — к выбору учителя.
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { Redirect, router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, ProgressBar, T, TopBar, ui } from '@/components/ui';
-import { pullProgress, useStore } from '@/lib/store';
+import { useStore } from '@/lib/store';
 import { TEST_CODE, supabase, testAuth } from '@/lib/supabase';
 import { fonts } from '@/lib/theme';
 
@@ -13,13 +13,22 @@ const CODE_LENGTH = 6;
 
 export default function Verify() {
   const insets = useSafeAreaInsets();
-  const { mode, to } = useLocalSearchParams<{ mode: 'phone' | 'email'; to: string }>();
-  const { startProgress } = useStore();
+  const { challenge } = useStore();
+  const { mode, to } = challenge ?? { mode: 'email', to: '' };
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const [cooldown, setCooldown] = useState(testAuth ? 0 : 60);
+  useEffect(() => {
+    if (!cooldown) return;
+    const timer = setTimeout(() => setCooldown((n) => Math.max(0, n - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
+  if (!to || (mode !== 'email' && mode !== 'phone')) return <Redirect href="/sign-in" />;
+
   async function confirm() {
+    if (busy) return;
     setError('');
     if (code.length !== CODE_LENGTH) return setError(`Введите все ${CODE_LENGTH} цифр`);
     if (testAuth || !supabase) {
@@ -27,23 +36,33 @@ export default function Verify() {
       return router.push('/avatar');
     }
     setBusy(true);
-    const { data, error: e } = await supabase.auth.verifyOtp(
-      mode === 'phone' ? { phone: to, token: code, type: 'sms' } : { email: to, token: code, type: 'email' },
-    );
-    if (e || !data.user) {
+    try {
+      const { data, error } = await supabase.auth.verifyOtp(
+        mode === 'phone' ? { phone: to, token: code, type: 'sms' } : { email: to, token: code, type: 'email' },
+      );
+      // Событие SIGNED_IN загружает профиль. До его получения экран выбора учителя закрыт.
+      if (error || !data.session) setError('Код не подошёл. Проверь цифры или запроси новый.');
+    } catch {
+      setError('Не удалось проверить код. Проверь интернет и попробуй ещё раз.');
+    } finally {
       setBusy(false);
-      return setError('Код не подошёл. Проверьте цифры или запросите новый.');
     }
-    const existing = await pullProgress(data.user.id).catch(() => null);
-    setBusy(false);
-    if (existing) startProgress(existing);
-    else router.push('/avatar');
   }
 
   async function resend() {
-    if (!supabase || testAuth) return;
-    const { error: e } = await supabase.auth.signInWithOtp(mode === 'phone' ? { phone: to } : { email: to });
-    setError(e ? `Не получилось отправить код: ${e.message}` : 'Отправили новый код');
+    if (!supabase || testAuth || busy || cooldown) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp(mode === 'phone' ? { phone: to } : { email: to });
+      if (error) return setError('Не удалось отправить новый код. Попробуй чуть позже.');
+      setCooldown(60);
+      setCode('');
+      setError('');
+    } catch {
+      setError('Проверь интернет и попробуй ещё раз.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -74,6 +93,8 @@ export default function Verify() {
         </View>
         {testAuth ? (
           <T variant="muted" style={{ fontSize: 14 }}>Тестовый режим: введите {TEST_CODE}.</T>
+        ) : cooldown ? (
+          <T variant="muted">Запросить код повторно через {cooldown} с</T>
         ) : (
           <Text onPress={resend} accessibilityRole="button" style={[ui.label, { color: '#1872B8' }]}>Отправить код ещё раз</Text>
         )}

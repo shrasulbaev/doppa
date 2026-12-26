@@ -1,5 +1,5 @@
 // Экран приветствия
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { LogoIcon } from '@/components/icons';
 import { Button, T, ui } from '@/components/ui';
+import { useStore } from '@/lib/store';
 import { VOICE_ENABLED } from '@/lib/features';
 import { colors, fonts } from '@/lib/theme';
 
@@ -17,6 +18,8 @@ const backdrop = '<svg viewBox="0 0 390 470" preserveAspectRatio="xMidYMax slice
 
 export default function Welcome() {
   const insets = useSafeAreaInsets();
+  const { session } = useStore();
+  if (session) return <Redirect href="/avatar" />;
   return (
     <ScrollView style={ui.screen} contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 16 }}>
       <View style={[s.hero, { paddingTop: insets.top + 32 }]}>

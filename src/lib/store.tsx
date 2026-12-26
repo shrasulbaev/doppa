@@ -1,254 +1,223 @@
-// Состояние приложения: контент, прогресс ученика и вход через Supabase.
-// Прогресс хранится на устройстве и, если человек вошёл, копируется в Supabase.
 import type { Session } from '@supabase/supabase-js';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState, Button, Text, View } from 'react-native';
+import * as SplashScreen from 'expo-splash-screen';
 
 import { bundled, fetchRemoteContent, readCachedContent, wordMap } from './content';
 import { starsFor } from './lesson';
+import type { Change } from './progress';
+import { remote } from './remote';
 import { mistakeKey } from './review';
-import { isWritingLevel } from './writing';
-import { MAX_HEARTS, buyHeart, heartsNow, repairStreak, reward, type Reward } from './rules';
-import { supabase } from './supabase';
-import type { AvatarId, Course, Progress, Word } from './types';
+import { MAX_HEARTS, heartsNow } from './rules';
+import { supabase, testAuth } from './supabase';
+import { ProgressLog } from './sync';
+import type { AvatarId, Course, Progress } from './types';
 
-const PROGRESS_KEY = 'doppa.progress.v1';
-/** Для расчёта награды, пока прогресса нет (на деле урок без прогресса не открывается) */
-const NO_PROGRESS = { xp: 0, streak: 0, lastActiveOn: null };
+export { newProgress } from './progress';
 
-function readProgress(): Progress | null {
-  try {
-    const raw = localStorage.getItem(PROGRESS_KEY);
-    return raw ? (JSON.parse(raw) as Progress) : null;
-  } catch {
-    return null;
-  }
-}
+type SyncState = 'loading' | 'saving' | 'saved' | 'offline' | 'storage';
+const StoreContext = createContext<ReturnType<typeof useProfile> | null>(null);
 
-function writeProgress(p: Progress | null) {
-  try {
-    if (p) localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
-    else localStorage.removeItem(PROGRESS_KEY);
-  } catch {}
-}
-
-export function newProgress(name: string, avatar: AvatarId): Progress {
-  return {
-    name, avatar, xp: 0, streak: 0, lastActiveOn: null,
-    hearts: MAX_HEARTS, heartsUpdatedAt: Date.now(), levels: {}, stories: {},
-  };
-}
-
-async function pushProgress(userId: string, p: Progress) {
-  if (!supabase) return;
-  await supabase.from('profiles').upsert({
-    id: userId, name: p.name, avatar: p.avatar, xp: p.xp, streak: p.streak,
-    last_active_on: p.lastActiveOn, updated_at: new Date().toISOString(),
-  });
-  // Уровни письменности живут только в приложении, в базе их нет, поэтому их прогресс хранится на устройстве
-  const levels = Object.entries(p.levels).filter(([id]) => !isWritingLevel(id)).map(([level_id, v]) => ({
-    user_id: userId, level_id, stars: v.stars, completed_at: v.completedAt,
-  }));
-  if (levels.length) await supabase.from('level_progress').upsert(levels);
-  const stories = Object.entries(p.stories).map(([story_id, v]) => ({
-    user_id: userId, story_id, completed_at: v.completedAt,
-  }));
-  if (stories.length) await supabase.from('story_progress').upsert(stories);
-}
-
-/** Прогресс из Supabase для вернувшегося ученика, или null, если профиля ещё нет. */
-export async function pullProgress(userId: string): Promise<Progress | null> {
-  if (!supabase) return null;
-  const { data: profile } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
-  if (!profile) return null;
-  const [{ data: lv }, { data: st }] = await Promise.all([
-    supabase.from('level_progress').select('*').eq('user_id', userId),
-    supabase.from('story_progress').select('*').eq('user_id', userId),
-  ]);
-  const p = newProgress(profile.name, profile.avatar);
-  p.xp = profile.xp;
-  p.streak = profile.streak;
-  p.lastActiveOn = profile.last_active_on;
-  for (const r of lv ?? []) p.levels[r.level_id] = { stars: r.stars, completedAt: r.completed_at };
-  for (const r of st ?? []) p.stories[r.story_id] = { completedAt: r.completed_at };
-  return p;
-}
-
-type Store = {
-  ready: boolean;
-  content: Course;
-  words: Map<number, Word>;
-  session: Session | null;
-  progress: Progress | null;
-  /** Гранаты с учётом восстановления по времени */
-  hearts: number;
-  toast: string | null;
-  showToast: (text: string) => void;
-  startProgress: (p: Progress) => void;
-  update: (fn: (p: Progress) => Progress) => void;
-  loseHeart: () => void;
-  completeLevel: (levelId: string, mistakes: number) => { stars: number; reward: Reward };
-  /** Запомнить ошибку для «Работы над ошибками» */
-  noteMistake: (levelId: string, ug: string) => void;
-  /** Слово исправлено: убрать из «Работы над ошибками» */
-  clearMistake: (key: string) => void;
-  completeReview: (mistakes: number) => { reward: Reward };
-  /** Награда за первую прочитанную историю или null, если её уже читали */
-  completeStory: (storyId: string) => Reward | null;
-  /** Купить гранат за абрикосы. false, если не хватает абрикосов или гранаты полные. */
-  buyHeart: () => boolean;
-  /** Спасти серию за абрикосы после одного пропущенного дня. */
-  repairStreak: () => boolean;
-  signOut: () => Promise<void>;
-  /** Удалить аккаунт на сервере (если есть) и весь прогресс на устройстве. Возвращает текст ошибки или null. */
-  deleteAccount: () => Promise<string | null>;
-};
-
-const StoreContext = createContext<Store | null>(null);
-
+// Смена аккаунта пересоздаёт и хранилище, и навигацию. Обновление токена — нет.
 export function StoreProvider({ children }: { children: ReactNode }) {
-  // Без Supabase ждать нечего: сессии нет
-  const [ready, setReady] = useState(!supabase);
-  const [content, setContent] = useState<Course>(() => readCachedContent() ?? bundled);
-  const [session, setSession] = useState<Session | null>(null);
-  const [progress, setProgress] = useState<Progress | null>(readProgress);
-  const [toast, setToast] = useState<string | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const sessionRef = useRef<Session | null>(null);
-
+  const [session, setSession] = useState<Session | null | undefined>(testAuth ? null : undefined);
+  const [attempt, setAttempt] = useState(0);
+  const [timeout, setTimedOut] = useState(false);
   useEffect(() => {
-    fetchRemoteContent().then((c) => c && setContent(c)).catch(() => {});
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      sessionRef.current = data.session;
-      setReady(true);
-    });
+    if (!supabase || testAuth) return;
+    const timer = setTimeout(() => {
+      setTimedOut(true);
+      SplashScreen.hideAsync().catch(() => {});
+    }, 15_000);
     const { data } = supabase.auth.onAuthStateChange((_event, s) => {
+      clearTimeout(timer);
       setSession(s);
-      sessionRef.current = s;
     });
-    return () => data.subscription.unsubscribe();
-  }, []);
-
-  // Раз в минуту пересчитываем гранаты
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(t);
-  }, []);
-
-  const save = useCallback((p: Progress | null) => {
-    setProgress(p);
-    writeProgress(p);
-    const s = sessionRef.current;
-    if (p && s) pushProgress(s.user.id, p).catch(() => {});
-  }, []);
-
-  const showToast = useCallback((text: string) => {
-    setToast(text);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
-  }, []);
-
-  const update = useCallback(
-    (fn: (p: Progress) => Progress) => {
-      const cur = readProgress() ?? progress;
-      if (cur) save(fn(cur));
-    },
-    [progress, save],
-  );
-
-  const value = useMemo<Store>(() => {
-    const hearts = progress ? heartsNow(progress, now).hearts : MAX_HEARTS;
-    return {
-      ready, content, words: wordMap(content), session, progress, hearts, toast, showToast, update,
-      startProgress: (p) => save(p),
-      loseHeart: () =>
-        update((p) => {
-          const cur = heartsNow(p, Date.now());
-          return { ...p, hearts: Math.max(0, cur.hearts - 1), heartsUpdatedAt: cur.hearts >= MAX_HEARTS ? Date.now() : cur.heartsUpdatedAt };
-        }),
-      completeLevel: (levelId, mistakes) => {
-        const stars = starsFor(mistakes);
-        const cur = readProgress() ?? progress;
-        const kind = cur?.levels[levelId] ? 'repeat' : 'new';
-        const now = new Date();
-        const r = reward(cur ?? NO_PROGRESS, now, kind, mistakes).reward;
-        update((p) => ({
-          ...p,
-          ...reward(p, now, p.levels[levelId] ? 'repeat' : 'new', mistakes).patch,
-          levels: {
-            ...p.levels,
-            [levelId]: { stars: Math.max(stars, p.levels[levelId]?.stars ?? 0), completedAt: now.toISOString() },
-          },
-        }));
-        return { stars, reward: r };
-      },
-      noteMistake: (levelId, ug) =>
-        update((p) => ({ ...p, mistakes: { ...p.mistakes, [mistakeKey(levelId, ug)]: Date.now() } })),
-      clearMistake: (key) =>
-        update((p) => {
-          if (!p.mistakes?.[key]) return p;
-          const { [key]: _gone, ...rest } = p.mistakes;
-          return { ...p, mistakes: rest };
-        }),
-      completeReview: (mistakes) => {
-        const now = new Date();
-        const cur = readProgress() ?? progress;
-        const r = reward(cur ?? NO_PROGRESS, now, 'repeat', mistakes).reward;
-        update((p) => ({ ...p, ...reward(p, now, 'repeat', mistakes).patch }));
-        return { reward: r };
-      },
-      completeStory: (storyId) => {
-        const cur = readProgress() ?? progress;
-        if (!cur || cur.stories[storyId]) return null;
-        const now = new Date();
-        const r = reward(cur, now, 'story', null).reward;
-        update((p) => ({
-          ...p,
-          ...reward(p, now, 'story', null).patch,
-          stories: { ...p.stories, [storyId]: { completedAt: now.toISOString() } },
-        }));
-        return r;
-      },
-      buyHeart: () => {
-        const cur = readProgress() ?? progress;
-        const next = cur && buyHeart(cur, Date.now());
-        if (!next) return false;
-        update((p) => ({ ...p, ...(buyHeart(p, Date.now()) ?? {}) }));
-        setNow(Date.now());
-        return true;
-      },
-      repairStreak: () => {
-        const cur = readProgress() ?? progress;
-        if (!cur || !repairStreak(cur, new Date())) return false;
-        update((p) => ({ ...p, ...(repairStreak(p, new Date()) ?? {}) }));
-        return true;
-      },
-      signOut: async () => {
-        if (supabase) await supabase.auth.signOut();
-        save(null);
-      },
-      deleteAccount: async () => {
-        const s = sessionRef.current;
-        if (supabase && s) {
-          const { error } = await supabase.rpc('delete_account');
-          if (error) return 'Не получилось удалить аккаунт. Проверьте интернет и попробуйте ещё раз.';
-          await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-        }
-        try {
-          localStorage.clear();
-        } catch {}
-        save(null);
-        return null;
-      },
+    return () => {
+      clearTimeout(timer);
+      data.subscription.unsubscribe();
     };
-  }, [ready, content, session, progress, toast, now, showToast, update, save]);
+  }, [attempt]);
+  if (session === undefined && timeout) return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16 }}>
+      <Text>Не удалось восстановить вход. Проверь подключение и попробуй ещё раз.</Text>
+      <Button title="Повторить" onPress={() => { setTimedOut(false); setAttempt((n) => n + 1); }} />
+    </View>
+  );
+  if (session === undefined) return null;
+  return <ProfileProvider key={session?.user.id ?? 'guest'} session={session}>{children}</ProfileProvider>;
+}
 
+function ProfileProvider({ session, children }: { session: Session | null; children: ReactNode }) {
+  const value = useProfile(session);
   return <StoreContext value={value}>{children}</StoreContext>;
 }
 
-export function useStore(): Store {
+function useProfile(session: Session | null) {
+  const owner = session?.user.id ?? null;
+  const [content, setContent] = useState<Course>(() => readCachedContent() ?? bundled);
+  const words = useMemo(() => wordMap(content), [content]);
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [challenge, setChallenge] = useState<{ mode: 'email' | 'phone'; to: string } | null>(null);
+  const [guest, setGuest] = useState<Progress | null>(null);
+  const [syncState, setSyncState] = useState<SyncState>('loading');
+  const [toast, setToast] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now);
+  const [reload, setReload] = useState(0);
+  const log = useRef<ProgressLog | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showToast = useCallback((text: string) => {
+    setToast(text);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 3500);
+  }, []);
+
+  const sync = useCallback(async (refresh = false) => {
+    const current = log.current;
+    if (!current) return;
+    if (current.unsaved) current.persist();
+    if (current.pending) setSyncState('saving');
+    try {
+      await current.sync(remote, refresh);
+      if (log.current !== current) return;
+      setProgress(current.progress);
+      setSyncState(current.unsaved ? 'storage' : 'saved');
+    } catch {
+      if (log.current !== current) return;
+      setProgress(current.progress);
+      setSyncState(current.unsaved ? 'storage' : 'offline');
+      if (current.pending) showToast('Изменения на устройстве. Повторим отправку автоматически.');
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    // Дожидаемся завершения обработчика Supabase Auth до первого запроса.
+    const start = setTimeout(() => {
+      try {
+        const current = new ProgressLog(localStorage, owner, testAuth);
+        setGuest(owner ? new ProgressLog(localStorage, null).progress : null);
+        log.current = current;
+        setProgress(current.progress);
+        setSyncState(owner ? 'loading' : 'saved');
+        void sync(true);
+        fetchRemoteContent().then((c) => {
+          if (c && log.current === current) setContent(c);
+        }).catch(() => { /* Остаётся встроенный курс. */ });
+      } catch {
+        setSyncState('storage');
+      }
+    }, 0);
+    const t = setInterval(() => {
+      setNow(Date.now());
+      if (log.current?.pending || log.current?.unsaved) void sync(true);
+    }, 60_000);
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        setNow(Date.now());
+        void sync(true);
+      }
+    });
+    return () => {
+      clearTimeout(start);
+      log.current?.stop();
+      log.current = null;
+      clearInterval(t);
+      listener.remove();
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    };
+  }, [owner, sync, reload]);
+
+  function change(op: Change) {
+    const current = log.current!;
+    const result = current.change(op);
+    setProgress(current.progress);
+    setNow(op.at);
+    if (current.unsaved) {
+      setSyncState('storage');
+      showToast('Не удалось сохранить на устройстве. Проверь свободное место.');
+    }
+    if (owner && current.pending) void sync();
+    return result;
+  }
+
+  const signOut = async () => {
+    const current = log.current;
+    if (!supabase || !session) return;
+    if (current?.pending) {
+      await sync(true);
+      if (current.pending) return showToast('Перед выходом нужно отправить изменения. Проверь интернет.');
+    }
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+      if (current?.progress) current.forget();
+    } catch {
+      showToast('Не получилось выйти. Попробуй ещё раз.');
+    }
+  };
+
+  const deleteAccount = async () => {
+    const current = log.current;
+    if (!current) return 'Профиль ещё не загружен.';
+    try {
+      if (owner && supabase) {
+        const { error } = await supabase.rpc('delete_account');
+        if (error) throw error;
+        current.forget();
+        const result = await supabase.auth.signOut({ scope: 'local' });
+        if (result.error) return 'Аккаунт удалён. Перезапусти приложение, чтобы завершить выход.';
+      } else {
+        current.forget();
+        setProgress(null);
+        setReload((n) => n + 1);
+      }
+      return null;
+    } catch {
+      return 'Не получилось удалить данные. Проверь интернет и попробуй ещё раз.';
+    }
+  };
+
+  return {
+    ready: syncState !== 'loading' || !!progress,
+    session, challenge, setChallenge, content, words, progress, guest, now, toast, showToast, syncState, signOut, deleteAccount,
+    retry: () => {
+      if (!log.current) setReload((n) => n + 1);
+      else void sync(true);
+    },
+    resolveGuest: (merge: boolean) => {
+      if (merge && guest && owner) {
+        change({ kind: 'import', value: guest, at: Date.now() });
+        if (log.current?.unsaved) return;
+        try {
+          new ProgressLog(localStorage, null).forget();
+        } catch {
+          showToast('Не удалось убрать гостевую копию с устройства.');
+          return;
+        }
+      }
+      setGuest(null);
+    },
+    hearts: progress ? heartsNow(progress, now).hearts : MAX_HEARTS,
+    startProgress: (value: Progress) => {
+      if (log.current && !log.current.progress && syncState === 'saved') change({ kind: 'import', value, at: Date.now() });
+    },
+    changeTeacher: (avatar: AvatarId) => change({ kind: 'teacher', avatar, at: Date.now() }),
+    unlockTest: (unlock: boolean) => change({ kind: 'test', unlock, at: Date.now() }),
+    loseHeart: () => change({ kind: 'heart', at: Date.now() }),
+    completeLevel: (id: string, mistakes: number) => ({
+      stars: starsFor(mistakes),
+      reward: change({ kind: 'level', id, mistakes, at: Date.now() }).reward!,
+    }),
+    completeStory: (id: string) => change({ kind: 'story', id, at: Date.now() }).reward ?? null,
+    completeReview: (mistakes: number) => ({ reward: change({ kind: 'review', mistakes, at: Date.now() }).reward! }),
+    noteMistake: (id: string, ug: string) => change({ kind: 'mistake', key: mistakeKey(id, ug), at: Date.now() }),
+    clearMistake: (key: string) => change({ kind: 'clear', key, at: Date.now() }),
+    buyHeart: () => change({ kind: 'buy', at: Date.now() }).changed,
+    repairStreak: () => change({ kind: 'repair', at: Date.now() }).changed,
+  };
+}
+
+export function useStore() {
   const s = use(StoreContext);
   if (!s) throw new Error('useStore вне StoreProvider');
   return s;

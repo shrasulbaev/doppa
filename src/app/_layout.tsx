@@ -8,6 +8,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import proverbs from '../../content/proverbs.json';
+import { AccountGate } from '@/components/AccountGate';
 import { Toast } from '@/components/ui';
 import { cancelReminders, scheduleReminders } from '@/lib/notify';
 import { planReminders } from '@/lib/reminders';
@@ -29,7 +30,7 @@ export default function RootLayout() {
 
 function Root() {
   const [fontsLoaded] = useFonts({ Nunito_600SemiBold, Nunito_800ExtraBold, Nunito_900Black, NotoNaskhArabic_400Regular });
-  const { ready, progress } = useStore();
+  const { ready, progress, session, syncState, guest } = useStore();
   const show = fontsLoaded && ready;
 
   useEffect(() => {
@@ -48,7 +49,8 @@ function Root() {
     scheduleReminders(planReminders({ now: new Date(), proverbs, lastActiveOn, streak, teacher: avatarNames[avatar] }));
   }, [avatar, lastActiveOn, streak]);
 
-  if (!show) return null;
+  if (!fontsLoaded) return null;
+  if (!ready || guest || (!progress && syncState !== 'saved')) return <AccountGate />;
   const registered = !!progress;
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -64,6 +66,10 @@ function Root() {
           <Stack.Screen name="district/[id]" />
           <Stack.Screen name="story/[id]" />
           <Stack.Screen name="profile" />
+        </Stack.Protected>
+        <Stack.Protected guard={!session}>
+          <Stack.Screen name="sign-in" />
+          <Stack.Screen name="verify" />
         </Stack.Protected>
         <Stack.Screen name="privacy" />
       </Stack>

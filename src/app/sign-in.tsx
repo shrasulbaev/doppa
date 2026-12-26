@@ -14,7 +14,7 @@ type Mode = 'phone' | 'email';
 
 export default function SignIn() {
   const insets = useSafeAreaInsets();
-  const { startProgress } = useStore();
+  const { startProgress, progress, setChallenge } = useStore();
   const [mode, setMode] = useState<Mode>(phoneAuth ? 'phone' : 'email');
   const [code, setCode] = useState('+7');
   const [phone, setPhone] = useState('');
@@ -23,6 +23,7 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
 
   async function send() {
+    if (busy) return;
     setError('');
     let to: string;
     if (mode === 'phone') {
@@ -33,13 +34,21 @@ export default function SignIn() {
       to = email.trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return setError('Проверьте адрес почты');
     }
-    if (supabase && !testAuth) {
-      setBusy(true);
-      const { error: e } = await supabase.auth.signInWithOtp(mode === 'phone' ? { phone: to } : { email: to });
+    setBusy(true);
+    try {
+      if (supabase && !testAuth) {
+        const { error } = await supabase.auth.signInWithOtp(mode === 'phone' ? { phone: to } : { email: to });
+        if (error) {
+          return setError(error.status === 429 ? 'Слишком много запросов. Попробуй чуть позже.' : 'Не удалось отправить код. Проверь адрес или номер и попробуй ещё раз.');
+        }
+      }
+      setChallenge({ mode, to });
+      router.push('/verify');
+    } catch {
+      setError('Проверь подключение к интернету и попробуй ещё раз.');
+    } finally {
       setBusy(false);
-      if (e) return setError(`Не получилось отправить код: ${e.message}`);
     }
-    router.push({ pathname: '/verify', params: { mode, to } });
   }
 
   return (
@@ -126,7 +135,7 @@ export default function SignIn() {
               политикой конфиденциальности
             </Text>
           </T>
-          {testAuth && (
+          {testAuth && !progress && (
             <>
               <T variant="muted" style={{ fontSize: 12, textAlign: 'center' }}>
                 Тестовый режим: код никуда не отправляется, на следующем шаге введите 000000.
