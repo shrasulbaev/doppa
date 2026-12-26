@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Avatar } from '@/components/Avatar';
-import { Bubble, Button, ProgressBar, T, TopBar, ui } from '@/components/ui';
+import { Panorama, silk } from '@/components/Silk';
+import { Button, ProgressBar, T, TopBar, ui } from '@/components/ui';
 import { newProgress, useStore } from '@/lib/store';
 import { phoneAuth, supabase, testAuth } from '@/lib/supabase';
 import { colors, fonts } from '@/lib/theme';
@@ -57,13 +57,14 @@ export default function SignIn() {
         <TopBar onPress={() => router.back()}><ProgressBar value={1 / 3} /></TopBar>
       </View>
       <ScrollView contentContainerStyle={[ui.pad, { flexGrow: 1, gap: 20, paddingBottom: insets.bottom + 16 }]} keyboardShouldPersistTaps="handled">
-        <View style={[ui.row, { alignItems: 'flex-end', gap: 12 }]}>
-          <Avatar who="raihan" width={76} height={96} style={{ borderRadius: 18 }} />
-          <Bubble style={{ flex: 1 }}>
-            <T style={{ fontFamily: fonts.bold }}>Давай познакомимся! Как с тобой связаться?</T>
-          </Bubble>
+        <View style={{ marginHorizontal: -20, marginTop: -16 }}>
+          <Panorama who="raihan" compact />
+          <View style={silk.front}>
+            <T variant="eyebrow">Вход · 1 из 3</T>
+            <T variant="h1">Войти в Doppa</T>
+            <T variant="muted">Сохраняй уроки и продолжай учиться на другом устройстве.</T>
+          </View>
         </View>
-
         {phoneAuth && <View style={s.seg} accessibilityRole="tablist">
           {(['phone', 'email'] as const).map((m) => (
             <Pressable
@@ -154,8 +155,8 @@ export default function SignIn() {
 }
 
 const s = StyleSheet.create({
-  seg: { flexDirection: 'row', backgroundColor: colors.line, borderRadius: 999, padding: 4 },
-  segBtn: { flex: 1, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  seg: { flexDirection: 'row', backgroundColor: colors.line, borderRadius: 15, padding: 4 },
+  segBtn: { flex: 1, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: colors.card },
   segText: { fontFamily: fonts.black, fontSize: 16, color: colors.muted },
 });

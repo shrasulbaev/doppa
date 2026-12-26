@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { Rosette, silk } from './Silk';
 import proverbs from '../../content/proverbs.json';
 import { dailyIndex } from '@/lib/rules';
 import { colors, fonts } from '@/lib/theme';
@@ -25,13 +26,14 @@ export function ProverbCard() {
       }}
       style={s.card}>
       <View style={s.head}>
-        <Text style={s.eyebrow}>Мақал · пословица дня</Text>
+        <Rosette size={21} color={colors.apricotInk} />
+        <Text style={s.eyebrow}>Пословица дня</Text>
         <Svg width={20} height={20} viewBox="0 0 24 24" style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
           <Path d="M6 9l6 6 6-6" fill="none" stroke={colors.apricotInk} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
       </View>
       {open && (
-        <View style={s.body}>
+        <View style={[s.body, silk.ribbon]}>
           <Text style={s.ug}>{p.ug}</Text>
           <Text style={s.ru}>{p.ru}</Text>
           {p.note ? <Text style={s.note}>{p.note}</Text> : null}
@@ -43,13 +45,13 @@ export function ProverbCard() {
 
 const s = StyleSheet.create({
   card: {
-    marginHorizontal: 20, marginTop: 12, marginBottom: 4, paddingHorizontal: 18, paddingVertical: 10,
-    backgroundColor: colors.goldTint, borderRadius: 16, borderWidth: 2, borderColor: '#F3D9A4',
+    marginHorizontal: 20, marginTop: 12, marginBottom: 4, paddingHorizontal: 18, paddingVertical: 14,
+    backgroundColor: colors.goldTint, borderRadius: 16, borderWidth: 1, borderColor: '#F3D9A4',
   },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  eyebrow: { fontFamily: fonts.black, fontSize: 13, letterSpacing: 0.7, textTransform: 'uppercase', color: colors.apricotInk },
-  body: { paddingTop: 6, paddingBottom: 4, gap: 4 },
-  ug: { fontFamily: fonts.black, fontSize: 18, color: colors.ink },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  eyebrow: { fontFamily: fonts.black, flex: 1, fontSize: 16, color: colors.apricotInk },
+  body: { marginTop: 14, marginBottom: 6, gap: 4 },
+  ug: { fontFamily: fonts.book, fontSize: 22, lineHeight: 30, color: colors.ink },
   ru: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
   note: { fontFamily: fonts.semi, fontSize: 13, color: colors.muted },
 });

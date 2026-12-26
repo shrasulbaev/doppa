@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Chapter, silk } from '@/components/Silk';
 import { SpeakButton, T, ui } from '@/components/ui';
 import { useSpeech } from '@/lib/speech';
 import { useStore } from '@/lib/store';
@@ -21,7 +22,7 @@ export default function PhrasebookTab() {
       contentContainerStyle={[ui.pad, { gap: 10 }]}
       ListHeaderComponent={
         <View style={{ gap: 12, marginBottom: 4 }}>
-          <T variant="h1">Разговорник</T>
+          <Chapter title="Разговорник" label={`Темы · ${topics.length}`} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="tablist">
             {topics.map((t) => {
               const on = t === topic;
@@ -41,12 +42,12 @@ export default function PhrasebookTab() {
       }
       renderItem={({ item: w }) => (
         <View style={[ui.card, ui.row, s.row]}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <View style={[ui.row, { justifyContent: 'space-between', alignItems: 'baseline' }]}>
+          <View style={[silk.ribbon, { flex: 1, gap: 2 }]}>
+            <View style={[ui.row, { justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', rowGap: 0 }]}>
               <Text style={s.ug}>{w.ug}</Text>
-              {!!w.arabic && <T variant="arabic" style={{ fontSize: 17 }}>{w.arabic}</T>}
+              {!!w.arabic && <T variant="arabic" style={{ fontSize: 23, color: colors.sea, flexShrink: 1 }}>{w.arabic}</T>}
             </View>
-            <T variant="muted" style={{ fontSize: 14 }}>{w.ru}</T>
+            <T variant="muted" style={{ fontSize: 16, color: colors.muted }}>{w.ru}</T>
           </View>
           <SpeakButton label={`Прослушать ${w.ug}`} onPress={() => speak(w)} />
         </View>
@@ -56,9 +57,9 @@ export default function PhrasebookTab() {
 }
 
 const s = StyleSheet.create({
-  chip: { height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.card, justifyContent: 'center' },
-  chipOn: { borderColor: colors.red, backgroundColor: colors.red },
+  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, justifyContent: 'center' },
+  chipOn: { borderColor: colors.sea, backgroundColor: colors.sea },
   chipText: { fontFamily: fonts.bold, fontSize: 14, color: colors.muted },
-  row: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 16 },
-  ug: { fontFamily: fonts.black, fontSize: 19, color: colors.blue, flexShrink: 1 },
+  row: { padding: 14, borderRadius: 16, backgroundColor: colors.paper, borderColor: colors.rule },
+  ug: { fontFamily: fonts.black, fontSize: 20, color: colors.ink, flexShrink: 1 },
 });

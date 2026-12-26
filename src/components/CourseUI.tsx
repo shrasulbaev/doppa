@@ -30,23 +30,6 @@ export function ScreenHeader({ title }: { title: string }) {
   );
 }
 
-/** Синяя карточка вверху экрана: надзаголовок, заголовок и, если нужно, что-то справа */
-export function Hero({ eyebrow, title, sub, right, children }: {
-  eyebrow: string; title: string; sub?: string; right?: ReactNode; children?: ReactNode;
-}) {
-  return (
-    <View style={s.hero}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={s.heroEyebrow}>{eyebrow}</Text>
-        <Text style={s.heroTitle}>{title}</Text>
-        {children}
-        {sub ? <Text style={s.heroSub}>{sub}</Text> : null}
-      </View>
-      {right}
-    </View>
-  );
-}
-
 export function Bar({ value, color = colors.gold, track = '#E6ECF4', height = 8 }: {
   value: number; color?: string; track?: string; height?: number;
 }) {
@@ -129,18 +112,10 @@ export function PlayIcon({ size = 12, color = colors.blue }: { size?: number; co
 const s = StyleSheet.create({
   head: {
     flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingBottom: 10,
-    backgroundColor: colors.card, borderBottomWidth: 2, borderColor: colors.line,
+    backgroundColor: colors.card, borderBottomWidth: 1, borderColor: colors.line,
   },
-  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  back: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, fontFamily: fonts.black, fontSize: 20, color: colors.ink },
   stat: { flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 4 },
   statText: { fontFamily: fonts.black, fontSize: 16 },
-  hero: {
-    flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.blue, borderRadius: 18,
-    paddingHorizontal: 18, paddingVertical: 14,
-    shadowColor: colors.blueDark, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 1, shadowRadius: 0, elevation: 4,
-  },
-  heroEyebrow: { fontFamily: fonts.black, fontSize: 12, letterSpacing: 0.9, textTransform: 'uppercase', color: '#fff', opacity: 0.85 },
-  heroTitle: { fontFamily: fonts.black, fontSize: 19, lineHeight: 24, color: '#fff' },
-  heroSub: { fontFamily: fonts.bold, fontSize: 12, color: '#fff', opacity: 0.9, marginTop: 4 },
 });

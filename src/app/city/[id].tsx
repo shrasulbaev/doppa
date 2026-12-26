@@ -2,7 +2,9 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Bar, DistrictIcon, Hero, ScreenHeader, TrophyIcon } from '@/components/CourseUI';
+import { Bar, DistrictIcon, ScreenHeader, TrophyIcon } from '@/components/CourseUI';
+import { Mosaic, Panorama, silk } from '@/components/Silk';
+import { T, ui } from '@/components/ui';
 import { DistrictPath } from '@/components/DistrictPath';
 import { CheckIcon, LockIcon } from '@/components/icons';
 import { CITY_INFO, courseMap, type City, type District } from '@/lib/map';
@@ -20,19 +22,20 @@ export default function CityScreen() {
   const here = current?.city === city.index ? current.district : -1;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.meadow }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScreenHeader title={city.city} />
       <ScrollView contentContainerStyle={{ paddingBottom: 28 }}>
-        <View style={{ padding: 16, paddingBottom: city.districts.length > 1 ? 4 : 12 }}>
-          <Hero
-            eyebrow={`Город ${city.index + 1} из ${cities.length}${info ? ` · ${info.theme}` : ''}`}
-            title={city.city}
-            sub={city.locked ? 'Город скоро откроется. Первые уровни уже доступны' : info?.tagline}
-            right={<Ring done={city.done} total={city.total} />}>
-            <View style={{ flexDirection: 'row', marginTop: 8 }}>
-              <Bar value={city.done / Math.max(1, city.total)} color="#fff" track="rgba(255,255,255,0.3)" />
-            </View>
-          </Hero>
+        <Panorama who={progress.avatar} city={city.index} compact />
+        <View style={[silk.front, { marginBottom: 18 }]}>
+          <T variant="eyebrow">Город {city.index + 1} из {cities.length} · {info?.theme}</T>
+          <View style={[ui.row, { justifyContent: 'space-between' }]}>
+            <T variant="h1">{city.city}</T>
+            <Text style={s.count}>{city.done} из {city.total}</Text>
+          </View>
+          <T variant="muted">{city.locked ? 'Город скоро откроется. Первые уровни уже доступны' : info?.tagline}</T>
+          <View style={[ui.row, { marginTop: 6 }]}>
+            <Bar value={city.done / Math.max(1, city.total)} color={colors.gold} />
+          </View>
         </View>
         {city.districts.length > 1 ? (
           <View style={s.grid}>
@@ -44,15 +47,6 @@ export default function CityScreen() {
           city.districts[0] && <DistrictPath city={city} district={city.districts[0]} index={0} last={city.index === cities.length - 1} />
         )}
       </ScrollView>
-    </View>
-  );
-}
-
-function Ring({ done, total }: { done: number; total: number }) {
-  return (
-    <View style={s.ring}>
-      <Text style={s.ringNum}>{done}</Text>
-      <Text style={s.ringOf}>из {total}</Text>
     </View>
   );
 }
@@ -76,7 +70,8 @@ function DistrictCard({ city, d, i, here, last }: { city: City; d: District; i: 
       accessibilityRole="button"
       accessibilityLabel={`Район ${i + 1}, ${name}, ${d.subtitle ?? ''}, пройдено ${d.done} из ${all}${locked ? ', закрыт' : ''}`}
       onPress={open}
-      style={({ pressed }) => [s.card, last && s.cardFinal, here && s.cardHere, locked && { opacity: 0.75 }, pressed && { transform: [{ translateY: 2 }] }]}>
+      style={({ pressed }) => [s.card, last && s.cardFinal, here && s.cardHere, pressed && { transform: [{ translateY: 2 }] }]}>
+      {here && <Mosaic />}
       <View style={s.cardTop}>
         <View style={[s.art, { backgroundColor: last ? '#FDEBC8' : (locked ? '#EEF0F3' : undefined) }]}>
           {last ? <TrophyIcon size={30} color={locked ? '#B9B2A4' : colors.gold} /> : <DistrictIcon index={i} on={!locked} />}
@@ -89,40 +84,35 @@ function DistrictCard({ city, d, i, here, last }: { city: City; d: District; i: 
           <View style={[s.badge, { backgroundColor: '#C3CAD4' }]}><LockIcon size={13} color="#fff" /></View>
         ) : null}
       </View>
-      <Text style={s.eyebrow} numberOfLines={1}>Район {i + 1}</Text>
-      <Text style={s.name} numberOfLines={1}>{name}</Text>
-      <Text style={s.sub} numberOfLines={1}>{d.subtitle}</Text>
+      <Text style={[s.eyebrow, here && { color: colors.mint }]} numberOfLines={1}>Район {i + 1}</Text>
+      <Text style={[s.name, here && s.white]}>{name}</Text>
+      <Text style={[s.sub, here && s.white]}>{d.subtitle}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
         <Bar value={d.done / all} color={done ? colors.ok : colors.gold} height={6} />
-        <Text style={s.count}>{d.done}/{all}</Text>
+        <Text style={[s.count, here && s.white]}>{d.done}/{all}</Text>
       </View>
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  ring: {
-    width: 64, height: 64, borderRadius: 32, borderWidth: 4, borderColor: 'rgba(255,255,255,0.5)',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  ringNum: { fontFamily: fonts.black, fontSize: 20, lineHeight: 22, color: '#fff' },
-  ringOf: { fontFamily: fonts.bold, fontSize: 10, color: '#fff', opacity: 0.9 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 16, paddingTop: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 20, paddingTop: 2 },
   card: {
-    width: '47.5%', flexGrow: 1, backgroundColor: colors.card, borderRadius: 18, padding: 12, borderWidth: 2, borderColor: 'transparent',
-    shadowColor: '#C9D5BF', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3,
+    width: '47%', flexGrow: 1, overflow: 'hidden', backgroundColor: colors.card, borderRadius: 18, padding: 12, borderWidth: 1, borderColor: colors.line,
+    shadowColor: colors.line, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3,
   },
-  cardHere: { borderColor: colors.blue },
+  cardHere: { backgroundColor: colors.tile, borderColor: colors.tile },
+  white: { color: '#fff' },
   cardFinal: { borderColor: colors.gold, borderStyle: 'dashed' },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 },
-  art: { width: 52, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F5EE' },
+  art: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F5EE' },
   badge: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   here: {
-    fontFamily: fonts.black, fontSize: 10, letterSpacing: 0.5, color: '#fff', backgroundColor: colors.blue,
+    fontFamily: fonts.black, fontSize: 10, textAlign: 'center', flexShrink: 1, color: colors.tile, backgroundColor: colors.mint,
     borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, overflow: 'hidden',
   },
   eyebrow: { fontFamily: fonts.black, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.muted },
-  name: { fontFamily: fonts.black, fontSize: 17, color: colors.ink },
+  name: { fontFamily: fonts.black, fontSize: 18, color: colors.ink },
   sub: { fontFamily: fonts.bold, fontSize: 12, color: colors.muted },
-  count: { fontFamily: fonts.black, fontSize: 11, color: colors.muted },
+  count: { fontFamily: fonts.black, fontSize: 13, color: colors.muted },
 });

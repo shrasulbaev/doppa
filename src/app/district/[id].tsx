@@ -19,7 +19,7 @@ export default function DistrictScreen() {
   const d = city.districts[index];
   if (d.states.every((state) => state === 'lock')) return <Redirect href="/" />;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.meadow }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScreenHeader title={`${city.city} · ${d.title.split(' · ').pop()}`} />
       <ScrollView contentContainerStyle={{ paddingBottom: 28 }}>
         <DistrictPath city={city} district={d} index={index} last={city.index === cities.length - 1 && index === city.districts.length - 1} />

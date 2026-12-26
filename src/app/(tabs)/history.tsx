@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ApricotIcon, CheckIcon } from '@/components/icons';
 import { StoryArt } from '@/components/StoryArt';
+import { Chapter } from '@/components/Silk';
 import { T, ui } from '@/components/ui';
 import { XP_STORY } from '@/lib/rules';
 import { useStore } from '@/lib/store';
@@ -13,10 +14,8 @@ export default function HistoryTab() {
   const { content, progress } = useStore();
   return (
     <ScrollView contentContainerStyle={ui.pad}>
-      <View style={{ gap: 4 }}>
-        <T variant="h1">История и культура</T>
-        <T variant="muted">Короткие рассказы с вопросами. За каждый прочитанный — {XP_STORY} абрикосов.</T>
-      </View>
+      <Chapter title="История и культура" label={`Прочитано ${content.stories.filter((st) => progress?.stories[st.id]).length} из ${content.stories.length}`}
+        detail={`Короткие рассказы с вопросами. За каждый рассказ — ${XP_STORY} абрикосов.`} />
       {content.stories.map((st, i) => {
         const read = !!progress?.stories[st.id];
         return (
@@ -26,7 +25,7 @@ export default function HistoryTab() {
             accessibilityLabel={`${st.title}. ${st.audience}, ${st.minutes} мин${read ? ', прочитано' : ''}`}
             onPress={() => router.push({ pathname: '/story/[id]', params: { id: st.id } })}
             style={({ pressed }) => [ui.card, s.card, pressed && { opacity: 0.85 }]}>
-            <StoryArt art={st.art} height={i === 0 ? 130 : 90} />
+            <StoryArt art={st.art} height={i === 0 ? 156 : 124} />
             <View style={s.body}>
               <View style={[ui.row, { justifyContent: 'space-between' }]}>
                 <Text style={s.meta}>{st.audience} · {st.minutes} мин</Text>
@@ -53,9 +52,9 @@ export default function HistoryTab() {
 }
 
 const s = StyleSheet.create({
-  card: { overflow: 'hidden' },
+  card: { overflow: 'hidden', backgroundColor: colors.paper, borderColor: colors.rule },
   body: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, gap: 4 },
   meta: { fontFamily: fonts.black, fontSize: 12, letterSpacing: 0.7, textTransform: 'uppercase', color: colors.muted },
   badge: { fontFamily: fonts.black, fontSize: 13 },
-  title: { fontFamily: fonts.black, fontSize: 19, color: colors.ink },
+  title: { fontFamily: fonts.book, fontWeight: 'bold', fontSize: 23, color: colors.ink },
 });

@@ -1,13 +1,17 @@
 // Спасение серии: вчера пропустил, сегодня ещё не занимался — можно отдать абрикосы, чтобы серия не сгорела.
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { STREAK_REPAIR_PRICE, repairableStreak } from '@/lib/rules';
 import { useStore } from '@/lib/store';
 import { colors, fonts } from '@/lib/theme';
+import { useState } from 'react';
+import { Decision } from './Silk';
+import { Button } from './ui';
 import { PialaIcon } from './icons';
 
 export function StreakRescueCard() {
   const { progress, repairStreak, showToast } = useStore();
+  const [confirm, setConfirm] = useState(false);
   if (!progress) return null;
   const days = repairableStreak(progress, new Date());
   if (!days) return null;
@@ -25,12 +29,12 @@ export function StreakRescueCard() {
           : `Чтобы спасти её, нужно ${STREAK_REPAIR_PRICE} абрикосов, у тебя ${progress.xp}.`}
       </Text>
       {canPay && (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => repairStreak() && showToast(`Серия спасена: ${days} дн. подряд!`)}
-          style={({ pressed }) => [s.go, pressed && { transform: [{ translateY: 2 }] }]}>
-          <Text style={s.goText}>СПАСТИ ЗА {STREAK_REPAIR_PRICE} АБРИКОСОВ</Text>
-        </Pressable>
+        <Button variant="blue" title={`Спасти за ${STREAK_REPAIR_PRICE} абрикосов`} onPress={() => setConfirm(true)} />
+      )}
+      {confirm && (
+        <Decision title="Спасти серию?" icon={<PialaIcon size={54} />} text={`Сохраним серию за ${STREAK_REPAIR_PRICE} абрикосов. Сейчас у тебя ${progress.xp}.`}
+          confirm={`Спасти за ${STREAK_REPAIR_PRICE}`} onCancel={() => setConfirm(false)}
+          onConfirm={() => repairStreak() && showToast(`Серия спасена: ${days} дн. подряд!`)} />
       )}
     </View>
   );
@@ -44,9 +48,4 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { fontFamily: fonts.black, fontSize: 16, color: colors.blueDark },
   sub: { fontFamily: fonts.semi, fontSize: 14, color: colors.ink },
-  go: {
-    marginTop: 4, backgroundColor: colors.blue, borderRadius: 12, paddingVertical: 9, alignItems: 'center',
-    shadowColor: colors.blueDark, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3,
-  },
-  goText: { fontFamily: fonts.black, fontSize: 14, letterSpacing: 0.6, color: '#fff' },
 });

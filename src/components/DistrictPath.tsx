@@ -29,7 +29,7 @@ export function DistrictPath({ city, district: d, index, last }: { city: City; d
     ? { eyebrow: `${name} пройден`, title: `Барикалла, ${progress.name}!`, tone: 'ok' }
     : st.every((x) => x === 'lock')
       ? { eyebrow: name, title: prev ? `Откроется после района ${prev.title.split(' · ').pop()}` : 'Откроется после предыдущего города', tone: 'lock' }
-      : { eyebrow: name, title: `Уровень ${openIdx + 1} из ${d.levels.length} · ${d.levels[openIdx].title}`, tone: 'blue' };
+      : { eyebrow: name, title: `${openIdx + 1} / ${d.levels.length}    ${d.levels[openIdx].title}`, tone: 'blue' };
   // Учитель стоит у текущего уровня, а когда пройдено всё — у последнего
   const teacher: Teacher | undefined = curIdx >= 0
     ? { index: curIdx, ...teacherLine(d.levels[curIdx], words) }

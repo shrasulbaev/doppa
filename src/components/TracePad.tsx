@@ -1,6 +1,6 @@
 // Поле прописи: ученик пишет пальцем поверх серой буквы, слова или связки.
 import { useState, type Dispatch, type SetStateAction } from 'react';
-import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, Line, Path, Rect } from 'react-native-svg';
 
 import type { Glyph, Pt, TraceMode } from '@/lib/trace';
@@ -20,6 +20,8 @@ export function TracePad({ glyph, mode, ink, onInk, ghost, disabled }: {
 }) {
   const [width, setWidth] = useState(0);
   const { w } = glyph;
+  const { height } = useWindowDimensions();
+  const maxWidth = Math.min(w > 100 ? 560 : 340, Math.max(148, height - 435) * w / 100);
   // Высота поля всегда 100 единиц, ширина своя: у фразы поле длиннее и ниже
   const toPt = (x: number, y: number): Pt => {
     const k = w / (width || 1);
@@ -45,7 +47,7 @@ export function TracePad({ glyph, mode, ink, onInk, ghost, disabled }: {
   const arrow = Math.hypot(dir[0] - start[0], dir[1] - start[1]) > 1;
   return (
     <View
-      style={[s.pad, { maxWidth: w > 100 ? 560 : 340, aspectRatio: w / 100 }]}
+      style={[s.pad, { maxWidth, aspectRatio: w / 100 }]}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       accessibilityLabel="Поле для письма"
       {...touch}>
@@ -57,8 +59,10 @@ export function TracePad({ glyph, mode, ink, onInk, ghost, disabled }: {
               {half.axis === 'x' ? <Rect x={half.at} y="0" width={w - half.at} height="100" /> : <Rect x="0" y="0" width={w} height={half.at} />}
             </ClipPath>
           </Defs>
+          {[20, 40, 60, 80].map((y) => <Line key={y} x1="0" y1={y} x2={w} y2={y} stroke={colors.rule} strokeWidth="0.26" />)}
+          <Line x1="9" y1="0" x2="9" y2="100" stroke="#ECC2AE" strokeWidth="0.32" />
           {/* Строка, на которой стоят буквы */}
-          <Line x1="3" y1={glyph.base} x2={w - 3} y2={glyph.base} stroke={colors.line} strokeWidth="0.8" />
+          <Line x1="3" y1={glyph.base} x2={w - 3} y2={glyph.base} stroke={colors.flag} strokeWidth="0.47" />
           {mode === 'trace' && (
             <Path d={glyph.outline} fill={colors.tint} stroke={colors.flag} strokeWidth="0.6" strokeDasharray="1.5 1.5" fillRule="evenodd" />
           )}
@@ -84,7 +88,7 @@ export function TracePad({ glyph, mode, ink, onInk, ghost, disabled }: {
 
 const s = StyleSheet.create({
   pad: {
-    width: '100%', alignSelf: 'center', backgroundColor: colors.card,
-    borderRadius: 22, borderWidth: 2, borderColor: colors.line, overflow: 'hidden',
+    width: '100%', alignSelf: 'center', backgroundColor: colors.paper,
+    borderRadius: 22, borderWidth: 2, borderColor: colors.rule, overflow: 'hidden',
   },
 });

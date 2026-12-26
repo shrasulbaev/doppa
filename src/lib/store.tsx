@@ -1,8 +1,9 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState, Button, Text, View } from 'react-native';
+import { AppState, Pressable, Text, View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 
+import { colors } from './theme';
 import { bundled, fetchRemoteContent, readCachedContent, wordMap } from './content';
 import { starsFor } from './lesson';
 import type { Change } from './progress';
@@ -39,9 +40,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [attempt]);
   if (session === undefined && timeout) return (
-    <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16 }}>
-      <Text>Не удалось восстановить вход. Проверь подключение и попробуй ещё раз.</Text>
-      <Button title="Повторить" onPress={() => { setTimedOut(false); setAttempt((n) => n + 1); }} />
+    <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.bg }}>
+      <Text style={{ color: colors.blue, fontSize: 28, fontWeight: '900' }}>Doppa</Text>
+      <Text style={{ color: colors.ink, fontSize: 21, fontWeight: '700' }}>Не удалось восстановить вход</Text>
+      <Text style={{ color: colors.muted, fontSize: 16 }}>Проверь подключение и попробуй ещё раз.</Text>
+      <Pressable accessibilityRole="button" style={{ backgroundColor: colors.red, borderRadius: 16, padding: 16 }}
+        onPress={() => { setTimedOut(false); setAttempt((n) => n + 1); }}>
+        <Text style={{ color: '#fff', fontSize: 17, fontWeight: '700', textAlign: 'center' }}>Повторить</Text>
+      </Pressable>
     </View>
   );
   if (session === undefined) return null;

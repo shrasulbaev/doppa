@@ -1,7 +1,9 @@
 // Верхняя панель вкладок: логотип, пиала (серия), абрикосы (опыт), аватар-профиль.
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Decision } from './Silk';
+import { useWindowDimensions, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HEART_PRICE, MAX_HEARTS, STREAK_WEEK, STREAK_WEEK_BONUS, currentStreak } from '@/lib/rules';
@@ -12,6 +14,8 @@ import { ApricotIcon, LogoIcon, PialaIcon, PomegranateIcon } from './icons';
 
 export function AppHeader() {
   const { progress, hearts, showToast, buyHeart } = useStore();
+  const [confirm, setConfirm] = useState(false);
+  const compact = useWindowDimensions().width < 360;
   const insets = useSafeAreaInsets();
   if (!progress) return null;
   const streak = currentStreak(progress, new Date());
@@ -21,16 +25,19 @@ export function AppHeader() {
     const about = 'Гранаты — это жизни. За ошибку отдаёшь один, за полчаса вырастает новый.';
     if (hearts >= MAX_HEARTS) return showToast(about);
     if (xp < HEART_PRICE) return showToast(`${about} Гранат можно купить за ${HEART_PRICE} абрикосов.`);
-    Alert.alert('Купить гранат?', `${about}\n\nГранат стоит ${HEART_PRICE} абрикосов, у тебя ${xp}.`, [
-      { text: 'Не сейчас', style: 'cancel' },
-      { text: `Купить за ${HEART_PRICE}`, onPress: () => buyHeart() && showToast('Гранат куплен!') },
-    ]);
+    setConfirm(true);
   }
   return (
     <View style={[s.wrap, { paddingTop: insets.top + 10 }]}>
+      {confirm && (
+        <Decision title="Купить гранат?" icon={<PomegranateIcon size={54} />}
+          text={`Один гранат восстанавливается за 30 минут. Сейчас у тебя ${xp} абрикосов.`}
+          confirm={`Купить за ${HEART_PRICE}`} onCancel={() => setConfirm(false)}
+          onConfirm={() => buyHeart() && showToast('Гранат куплен!')} />
+      )}
       <View style={s.brand}>
-        <LogoIcon size={30} />
-        <Text style={s.brandText}>Doppa</Text>
+        <LogoIcon size={28} />
+        {(!compact || (xp < 1000 && streak < 100)) && <Text style={[s.brandText, compact && { fontSize: 19 }]}>Doppa</Text>}
       </View>
       <View style={s.stats}>
         <Stat
@@ -79,14 +86,14 @@ function Stat({ icon, value, color, label, onPress }: {
 
 const s = StyleSheet.create({
   wrap: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16,
-    paddingBottom: 10, backgroundColor: colors.card, borderBottomWidth: 2, borderColor: colors.line,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12,
+    paddingBottom: 10, backgroundColor: colors.card, borderBottomWidth: 1, borderColor: colors.line,
   },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   brandText: { fontFamily: fonts.black, fontSize: 22, color: colors.blue },
   stats: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  stat: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 5, minHeight: 40 },
-  statText: { fontFamily: fonts.black, fontSize: 17 },
-  me: { width: 40, height: 40, borderRadius: 20, overflow: 'hidden', borderWidth: 2, borderColor: colors.line, marginLeft: 2 },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 3, minHeight: 44 },
+  statText: { fontFamily: fonts.black, fontSize: 15 },
+  me: { width: 36, height: 36, borderRadius: 20, overflow: 'hidden', borderWidth: 2, borderColor: colors.line, marginLeft: 2 },
   meImg: { width: '100%', height: '220%' },
 });

@@ -11,10 +11,10 @@ import { BackIcon, CloseIcon, SpeakerIcon } from './icons';
 type Variant = 'red' | 'blue' | 'ok' | 'ghost';
 
 const variantStyle: Record<Variant, { bg: string; fg: string; border?: string }> = {
-  red: { bg: colors.red, fg: '#fff' },
-  blue: { bg: colors.blue, fg: '#fff' },
-  ok: { bg: colors.ok, fg: '#fff' },
-  ghost: { bg: colors.card, fg: colors.blue, border: colors.line },
+  red: { bg: colors.red, fg: '#fff', border: colors.redDark },
+  blue: { bg: colors.blue, fg: '#fff', border: colors.blueDark },
+  ok: { bg: colors.ok, fg: '#fff', border: colors.okDark },
+  ghost: { bg: colors.card, fg: colors.blueDark, border: colors.line },
 };
 
 export function Button({
@@ -37,7 +37,8 @@ export function Button({
       style={({ pressed }) => [
         s.btn,
         { backgroundColor: v.bg, borderColor: v.border ?? v.bg, opacity: disabled ? 0.45 : 1 },
-        pressed && { transform: [{ scale: 0.98 }] },
+        variant !== 'ghost' && { borderTopWidth: 0, borderLeftWidth: 0, borderRightWidth: 0 },
+        pressed && { transform: [{ translateY: 2 }], opacity: 0.86 },
         style,
       ]}>
       <Text style={[s.btnText, { color: color ?? v.fg }]}>{title}</Text>
@@ -121,8 +122,8 @@ export const ui = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   pad: { paddingHorizontal: 20, paddingVertical: 16, gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  foot: { paddingHorizontal: 20, paddingTop: 14, gap: 12, borderTopWidth: 2, borderColor: colors.line, backgroundColor: colors.card },
-  card: { backgroundColor: colors.card, borderWidth: 2, borderColor: colors.line, borderRadius: 20 },
+  foot: { paddingHorizontal: 20, paddingTop: 14, gap: 12, borderTopWidth: 1, borderColor: colors.line, backgroundColor: colors.card },
+  card: { backgroundColor: colors.card, borderWidth: 1, borderBottomWidth: 3, borderColor: colors.line, borderRadius: 20 },
   field: {
     height: 54, borderWidth: 2, borderColor: colors.line, borderRadius: 14, paddingHorizontal: 14,
     backgroundColor: colors.card, fontFamily: fonts.bold, fontSize: 18, color: colors.ink,
@@ -133,28 +134,28 @@ export const ui = StyleSheet.create({
 
 const s = StyleSheet.create({
   btn: {
-    minHeight: 54, borderRadius: 999, borderWidth: 2, alignItems: 'center', justifyContent: 'center',
-    paddingHorizontal: 20, alignSelf: 'stretch',
+    minHeight: 54, borderRadius: 16, borderWidth: 1, borderBottomWidth: 4, alignItems: 'center', justifyContent: 'center',
+    paddingHorizontal: 15, paddingVertical: 10, alignSelf: 'stretch',
   },
-  btnText: { fontFamily: fonts.black, fontSize: 17, letterSpacing: 0.6, textTransform: 'uppercase' },
-  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
+  btnText: { fontFamily: fonts.black, fontSize: 17, textAlign: 'center' },
+  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   speak: {
     width: 48, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.tint,
   },
-  h1: { fontFamily: fonts.black, fontSize: 26, lineHeight: 32, color: colors.ink },
-  h2: { fontFamily: fonts.black, fontSize: 21, lineHeight: 27, color: colors.ink },
+  h1: { fontFamily: fonts.black, fontSize: 28, lineHeight: 34, letterSpacing: -0.55, flexShrink: 1, color: colors.ink },
+  h2: { fontFamily: fonts.black, fontSize: 21, lineHeight: 27, flexShrink: 1, color: colors.ink },
   body: { fontFamily: fonts.semi, fontSize: 16, lineHeight: 23, color: colors.ink },
   muted: { fontFamily: fonts.semi, fontSize: 15, lineHeight: 21, color: colors.muted },
-  eyebrow: { fontFamily: fonts.black, fontSize: 13, letterSpacing: 0.7, textTransform: 'uppercase', color: colors.redDark },
+  eyebrow: { fontFamily: fonts.black, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.blue },
   arabic: { fontFamily: fonts.arabic, fontSize: 20, color: colors.muted, writingDirection: 'rtl' },
   bubble: {
-    backgroundColor: colors.card, borderWidth: 2, borderColor: colors.line, borderRadius: 18,
+    backgroundColor: colors.card, borderWidth: 1, borderBottomWidth: 3, borderColor: colors.line, borderRadius: 18,
     paddingHorizontal: 16, paddingVertical: 12,
   },
-  bar: { flex: 1, height: 16, borderRadius: 8, backgroundColor: colors.line, overflow: 'hidden' },
+  bar: { flex: 1, height: 10, borderRadius: 8, backgroundColor: colors.line, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 8, backgroundColor: colors.blue },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6 },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8 },
   toastWrap: { position: 'absolute', left: 20, right: 20, alignItems: 'center' },
   toast: {
     backgroundColor: colors.ink, color: '#fff', fontFamily: fonts.bold, fontSize: 15, lineHeight: 21,

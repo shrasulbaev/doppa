@@ -7,6 +7,7 @@ import Svg, { G, Polygon, SvgXml } from 'react-native-svg';
 import { colors, fonts } from '@/lib/theme';
 import type { LevelState } from '@/lib/rules';
 import type { AvatarId, Level } from '@/lib/types';
+import { Mosaic } from './Silk';
 import { Avatar } from './Avatar';
 import { CheckIcon, LockIcon, StarIcon } from './icons';
 import type { CityScene } from './cityArt';
@@ -14,8 +15,8 @@ import type { CityScene } from './cityArt';
 const W = 390;
 const XS = [195, 110, 230, 150];
 /** Сверху раздела место под табличку города */
-const TOP = 150;
-const STEP = 130;
+const TOP = 164;
+const STEP = 148;
 const DECOR_TOP = 100;
 const OCT = '29,0 71,0 100,29 100,71 71,100 29,100 0,71 0,29';
 
@@ -46,8 +47,8 @@ function sceneXml(points: { x: number; y: number }[], height: number, current: n
   const done = roadPath(points.slice(0, current + 1));
   return `<svg viewBox="0 0 ${W} ${height}">` +
     `<rect width="${W}" height="${height}" fill="${scene.ground}"/>` +
-    `<path d="${road}" fill="none" stroke="${colors.road}" stroke-width="40" stroke-linecap="round"/>` +
-    `<path d="${road}" fill="none" stroke="#F4DFB2" stroke-width="30" stroke-linecap="round"/>` +
+    `<path d="${road}" fill="none" stroke="${colors.road}" stroke-width="32" stroke-linecap="round"/>` +
+    `<path d="${road}" fill="none" stroke="#F4DFB2" stroke-width="26" stroke-linecap="round"/>` +
     `<path d="${road}" fill="none" stroke="#D9B26A" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>` +
     (current > 0 ? `<path d="${done}" fill="none" stroke="${colors.gold}" stroke-width="6" stroke-linecap="round"/>` : '') +
     // Декорации начинаются под табличкой города и повторяются каждые 600 единиц, через раз зеркально.
@@ -58,7 +59,7 @@ function sceneXml(points: { x: number; y: number }[], height: number, current: n
 }
 
 const palette: Record<NodeState, { c: string; rim: string; sh: string; fg: string }> = {
-  done: { c: colors.blue, rim: colors.gold, sh: colors.blueDark, fg: '#fff' },
+  done: { c: colors.sea, rim: colors.mint, sh: colors.tile, fg: '#fff' },
   cur: { c: colors.red, rim: colors.gold, sh: colors.redDark, fg: '#fff' },
   open: { c: colors.tint, rim: colors.blue, sh: colors.blueDark, fg: colors.blue },
   lock: { c: '#EEF1EA', rim: '#C8CFC2', sh: '#B9C2B3', fg: '#6E7F81' },
@@ -83,7 +84,7 @@ export type CitySign = { eyebrow: string; title: string; tone: 'blue' | 'ok' | '
 export type Teacher = { index: number; ug: string; ru?: string };
 
 const signTone = {
-  blue: { bg: colors.blue, sh: colors.blueDark, fg: '#fff' },
+  blue: { bg: colors.tile, sh: colors.sea, fg: '#fff' },
   ok: { bg: colors.ok, sh: colors.okDark, fg: '#fff' },
   lock: { bg: colors.card, sh: colors.line, fg: colors.muted },
 };
@@ -146,7 +147,7 @@ export function MapScene({ levels, states, who, scene, sign, teacher, onOpen, ne
                     s.labelPos,
                     right
                       ? { left: (p.x + 46) * k, top: p.y * k - 24, maxWidth: width - (p.x + 46) * k - 8 }
-                      : { left: (p.x - 90) * k, width: 180 * k, top: (p.y + 46) * k, alignItems: 'center' },
+                      : { left: (p.x - 98) * k, width: 196 * k, top: (p.y + 46) * k, alignItems: 'center' },
                   ]}>
                   <View style={[s.label, state === 'cur' && s.labelCur]}>
                     <Text style={[s.num, state === 'done' && { color: colors.blue }, state === 'cur' && { color: '#fff' }]}>
@@ -162,7 +163,8 @@ export function MapScene({ levels, states, who, scene, sign, teacher, onOpen, ne
           })}
           <View pointerEvents="none" style={[s.signPos, { top: 26 * k }]}>
             <View style={[s.sign, { backgroundColor: signTone[sign.tone].bg, shadowColor: signTone[sign.tone].sh }]}>
-              <Text style={[s.signEyebrow, { color: signTone[sign.tone].fg }]} numberOfLines={1}>{sign.eyebrow}</Text>
+              {sign.tone === 'blue' && <Mosaic />}
+              <Text style={[s.signEyebrow, { color: sign.tone === 'blue' ? colors.mint : signTone[sign.tone].fg }]} numberOfLines={1}>{sign.eyebrow}</Text>
               <Text style={[s.signTitle, { color: signTone[sign.tone].fg }]} numberOfLines={2}>{sign.title}</Text>
             </View>
           </View>
@@ -170,8 +172,8 @@ export function MapScene({ levels, states, who, scene, sign, teacher, onOpen, ne
             const p = points[teacher.index];
             // Плитки слева подписаны справа, поэтому учитель встаёт с другой стороны
             const onRight = p.x >= 160;
-            const avatarW = 0.14 * width;
-            const boxW = 0.3 * width;
+            const avatarW = 0.135 * width;
+            const boxW = 0.26 * width;
             return (
               <View
                 pointerEvents="none"
@@ -208,14 +210,14 @@ const s = StyleSheet.create({
   num: { fontFamily: fonts.black, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.muted },
   title: { fontFamily: fonts.black, fontSize: 15, color: colors.ink },
   friend: { position: 'absolute', alignItems: 'center', gap: 4 },
-  hello: { backgroundColor: colors.card, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5, alignItems: 'center' },
+  hello: { backgroundColor: colors.paper, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5, alignItems: 'center' },
   helloUg: { fontFamily: fonts.black, fontSize: 14, color: colors.ink, textAlign: 'center' },
   helloRu: { fontFamily: fonts.semi, fontSize: 11, color: colors.muted },
   signPos: { position: 'absolute', left: 20, right: 20 },
   sign: {
-    borderRadius: 20, paddingHorizontal: 18, paddingVertical: 12, gap: 2,
+    borderRadius: 19, overflow: 'hidden', paddingHorizontal: 18, paddingVertical: 12, gap: 3,
     shadowOffset: { width: 0, height: 5 }, shadowOpacity: 1, shadowRadius: 0, elevation: 4,
   },
   signEyebrow: { fontFamily: fonts.black, fontSize: 13, letterSpacing: 0.7, textTransform: 'uppercase', opacity: 0.9 },
-  signTitle: { fontFamily: fonts.black, fontSize: 19 },
+  signTitle: { fontFamily: fonts.black, fontSize: 18 },
 });

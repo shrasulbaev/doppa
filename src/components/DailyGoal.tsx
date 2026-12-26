@@ -17,9 +17,9 @@ export function DailyGoal({ day, card }: { day?: DayStats; card?: boolean }) {
   return (
     <View style={[s.wrap, card && s.card]} accessibilityLabel={label}>
       <View style={s.row}>
-        <ApricotIcon size={20} />
         <Text style={s.title}>{d.goal ? 'Цель дня выполнена!' : 'Цель дня'}</Text>
-        <Text style={s.count}>{d.goal ? d.earned : `${shown}/${DAILY_GOAL}`}</Text>
+        <ApricotIcon size={19} />
+        <Text style={s.count}>{d.goal ? d.earned : `${shown} / ${DAILY_GOAL}`}</Text>
       </View>
       <View style={s.bar}>
         <View style={[s.fill, { width: `${(shown / DAILY_GOAL) * 100}%` }, d.goal && { backgroundColor: colors.ok }]} />
@@ -38,13 +38,12 @@ export function DailyGoal({ day, card }: { day?: DayStats; card?: boolean }) {
 const s = StyleSheet.create({
   wrap: { alignSelf: 'stretch', gap: 6 },
   card: {
-    marginHorizontal: 20, marginTop: 10, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 16,
-    backgroundColor: colors.goldTint, borderWidth: 2, borderColor: '#F5D79A',
+    marginHorizontal: 25, marginTop: 21, marginBottom: 4, gap: 8,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  title: { flex: 1, fontFamily: fonts.black, fontSize: 16, color: colors.apricotInk },
-  count: { fontFamily: fonts.black, fontSize: 15, color: colors.apricotInk },
-  bar: { height: 12, borderRadius: 6, backgroundColor: '#F3E2BD', overflow: 'hidden' },
+  title: { flex: 1, fontFamily: fonts.black, fontSize: 16, color: colors.ink },
+  count: { fontFamily: fonts.black, fontSize: 15, color: colors.ink },
+  bar: { height: 9, borderRadius: 6, backgroundColor: colors.line, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 6, backgroundColor: colors.gold },
-  sub: { fontFamily: fonts.semi, fontSize: 13, color: colors.ink },
+  sub: { fontFamily: fonts.semi, fontSize: 13, lineHeight: 18, color: colors.muted },
 });

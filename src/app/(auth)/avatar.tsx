@@ -5,8 +5,9 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
+import { Chapter, Mosaic } from '@/components/Silk';
 import { CheckIcon } from '@/components/icons';
-import { Button, ProgressBar, T, TopBar, ui } from '@/components/ui';
+import { Button, ProgressBar, TopBar, ui } from '@/components/ui';
 import { newProgress, useStore } from '@/lib/store';
 import { avatarNames, colors, fonts } from '@/lib/theme';
 import type { AvatarId } from '@/lib/types';
@@ -23,10 +24,7 @@ export default function AvatarPick() {
         <TopBar onPress={() => session ? signOut() : router.back()}><ProgressBar value={1} /></TopBar>
       </View>
       <ScrollView contentContainerStyle={[ui.pad, { flexGrow: 1, gap: 18, paddingBottom: insets.bottom + 16 }]} keyboardShouldPersistTaps="handled">
-        <View style={{ gap: 6 }}>
-          <T variant="h1">Выбери, кто будет учить тебя</T>
-          <T variant="muted">Друга можно поменять потом в профиле</T>
-        </View>
+        <Chapter title="Выбери учителя" label="Знакомство" detail="Учителя можно поменять в профиле." />
         <View style={s.grid} accessibilityRole="radiogroup">
           <Card who="alim" on={pick === 'alim'} color={colors.blue} tint={colors.tint} onPress={() => setPick('alim')} />
           <Card who="raihan" on={pick === 'raihan'} color={colors.red} tint={colors.redTint} onPress={() => setPick('raihan')} />
@@ -61,9 +59,10 @@ function Card({ who, on, color, tint, onPress }: {
       accessibilityState={{ checked: on }}
       accessibilityLabel={avatarNames[who]}
       onPress={onPress}
-      style={[s.card, { borderColor: on ? color : colors.line, backgroundColor: on ? tint : colors.card, shadowColor: on ? color : colors.line }]}>
-      <Avatar who={who} width={130} height={200} framed={false} />
-      <Text style={s.name}>{avatarNames[who]}</Text>
+      style={[s.card, { borderColor: on ? colors.sea : colors.line, backgroundColor: on ? colors.tile : tint, shadowColor: on ? colors.sea : colors.line }]}>
+      {on && <Mosaic />}
+      <Avatar who={who} width={116} height={188} framed={false} style={{ maxWidth: '95%' }} />
+      <Text style={[s.name, on && { color: '#fff' }]}>{avatarNames[who]}</Text>
       {on && (
         <View style={[s.tick, { backgroundColor: color }]}>
           <CheckIcon size={18} color="#fff" />
@@ -76,7 +75,7 @@ function Card({ who, on, color, tint, onPress }: {
 const s = StyleSheet.create({
   grid: { flexDirection: 'row', gap: 12 },
   card: {
-    flex: 1, alignItems: 'center', gap: 6, paddingTop: 12, paddingBottom: 10, borderRadius: 22, borderWidth: 3,
+    flex: 1, alignItems: 'center', gap: 6, paddingTop: 12, paddingBottom: 10, borderRadius: 22, borderWidth: 2, overflow: 'hidden',
     shadowOffset: { width: 0, height: 5 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3,
   },
   name: { fontFamily: fonts.black, fontSize: 20, color: colors.ink },

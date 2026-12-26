@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { DailyGoal } from '@/components/DailyGoal';
 import { ApricotIcon, CheckIcon, CloseIcon, PomegranateIcon, StarIcon } from '@/components/icons';
+import { Mosaic, Panorama, Rosette, silk } from '@/components/Silk';
 import { TracePad } from '@/components/TracePad';
 import { Bubble, Button, ProgressBar, SpeakButton, T, TopBar, ui } from '@/components/ui';
 import { levelWords } from '@/lib/content';
@@ -166,7 +167,7 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
   const step = steps[i];
   // Длинное предложение: аватар меньше и шрифт мельче, чтобы текст не ломался посреди слова
   const longText = !!step && 'word' in step && !AR(step.word) && (step.word.ug.length > 22 || step.word.ruShort.length > 22);
-  const avatarSmall = { width: longText ? 76 : 110, height: longText ? 90 : 130 };
+  const avatarSmall = { width: longText ? 64 : 80, height: longText ? 78 : 98 };
 
   // Новое слово сразу проговаривается. У букв арабицы записей нет, их не озвучиваем.
   useEffect(() => {
@@ -251,12 +252,12 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
   if (step.kind === 'rule') {
     body = (
       <>
-        <T variant="eyebrow">Правило</T>
+        <T variant="eyebrow">Правило · {title}</T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
           <Avatar who={who} {...avatarSmall} talking={talking} />
           <Bubble style={{ flex: 1, marginBottom: 10 }}><Text style={s.ruleText}>{step.rule.text}</Text></Bubble>
         </View>
-        <Bubble style={{ gap: 10 }}>
+        <Bubble style={silk.paper}>
           {step.rule.examples.map((e) => {
             // Длинный пример (целое предложение) не помещается в строку: перевод ставим под ним
             const long = e.ug.length + e.ru.length > 30;
@@ -270,21 +271,29 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
         </Bubble>
       </>
     );
-    foot = <Button variant="blue" title="Понятно" onPress={next} />;
+    foot = <Button title="Понятно" onPress={next} />;
   } else if (step.kind === 'intro') {
     body = (
       <>
-        <T variant="eyebrow">
-          {step.word.forms ? 'Новая буква' : AR(step.word) ? 'Читаем арабицей' : step.word.id < 0 ? 'Новая фраза' : 'Новое слово'}
-        </T>
-        <View style={[ui.row, { alignItems: 'flex-end' }]}>
-          <Avatar who={who} width={longText ? 90 : 150} height={longText ? 106 : 176} talking={talking} />
-          <Bubble style={{ flex: 1, gap: 8, marginBottom: 14 }}>
-            <Text style={[s.wordBig, longText && s.wordLong, AR(step.word) && s.arBig]}>{step.word.ug}</Text>
+        <View style={[silk.jewel, { alignItems: 'center', paddingVertical: 26 }]}>
+          <Mosaic />
+          <Rosette size={32} />
+          <T variant="eyebrow" style={{ color: colors.mint }}>
+            {step.word.forms ? 'Новая буква' : AR(step.word) ? 'Читаем арабицей' : step.word.id < 0 ? 'Новая фраза' : 'Новое слово'}
+          </T>
+          <Text style={[s.wordBig, longText && s.wordLong, AR(step.word) && s.arBig]}>{step.word.ug}</Text>
+          {!!step.word.arabic && <T variant="arabic" style={{ fontSize: 30, lineHeight: 50, color: colors.mint }}>{step.word.arabic}</T>}
+          <View style={{ height: 2, width: 58, backgroundColor: colors.gold, marginVertical: 6 }} />
+          <T variant="muted" style={{ color: colors.mint }}>{step.word.forms ? 'Буква' : AR(step.word) ? 'Читается' : 'Перевод'}</T>
+          <Text style={s.translation}>{step.word.ru}</Text>
+          {!step.word.forms && <SpeakButton filled label="Прослушать" onPress={() => speak(step.word)} />}
+        </View>
+        <View style={ui.row}>
+          <Avatar who={who} width={72} height={88} talking={talking} />
+          <View style={[silk.paper, { flex: 1 }]}>
+            <Text style={[s.prompt, longText && s.promptLong, AR(step.word) && s.ar]}>{step.word.ug}</Text>
             {!!step.word.hint && <T variant="muted">{step.word.hint}</T>}
-            {!!step.word.arabic && <T variant="arabic">{step.word.arabic}</T>}
-            {!step.word.forms && <SpeakButton filled label="Прослушать" onPress={() => speak(step.word)} />}
-          </Bubble>
+          </View>
         </View>
         {!!step.word.forms && (
           <Bubble style={{ alignItems: 'center', gap: 4 }}>
@@ -294,13 +303,9 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
             <Text style={[s.ar, s.forms]}>{step.word.forms}</Text>
           </Bubble>
         )}
-        <Bubble style={{ alignItems: 'center' }}>
-          <T variant="muted" style={{ fontSize: 14 }}>{step.word.forms ? 'Буква' : AR(step.word) ? 'Читается' : 'Перевод'}</T>
-          <Text style={s.translation}>{step.word.ru}</Text>
-        </Bubble>
       </>
     );
-    foot = <Button variant="blue" title="Понятно" onPress={next} />;
+    foot = <Button title="Понятно" onPress={next} />;
   } else if (step.kind === 'choose') {
     const ug = step.direction === 'ug-ru';
     const ar = AR(step.word);
@@ -309,7 +314,7 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
       : ug ? 'Переведи на русский' : 'Как это по-уйгурски?';
     body = (
       <>
-        <T variant="eyebrow">{eyebrow}</T>
+        <T variant="h2">{eyebrow}</T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
           <Avatar who={who} {...avatarSmall} talking={talking} />
           <Bubble style={[ui.row, { flex: 1, marginBottom: 10, justifyContent: 'space-between' }]}>
@@ -348,7 +353,7 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
       : phrase ? 'Собери фразу по-уйгурски' : 'Собери слово по-уйгурски';
     body = (
       <>
-        <T variant="eyebrow">{eyebrow}</T>
+        <T variant="h2">{eyebrow}</T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
           <Avatar who={who} {...avatarSmall} talking={talking} />
           <Bubble style={{ flex: 1, marginBottom: 10 }}><Text style={[s.prompt, longText && s.promptLong]}>{step.word.ruShort}</Text></Bubble>
@@ -362,7 +367,7 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
         <View style={[s.slots, ar && { flexDirection: 'row-reverse' }]} accessibilityLabel="Ваш ответ">
           {built.length ? (
             built.map((id, k) => (
-              <Pressable key={id} accessibilityRole="button" disabled={!!checked} onPress={() => setBuilt(built.filter((_, j) => j !== k))} style={s.tile}>
+              <Pressable key={id} accessibilityRole="button" disabled={!!checked} onPress={() => setBuilt(built.filter((_, j) => j !== k))} style={[s.tile, s.placed]}>
                 <Text style={[s.tileText, ar && s.arTile]}>{step.tiles[id].char}</Text>
               </Pressable>
             ))
@@ -394,7 +399,7 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
   } else if (step.kind === 'gap') {
     body = (
       <>
-        <T variant="eyebrow">Заполни пропуск</T>
+        <T variant="h2">Заполни пропуск</T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
           <Avatar who={who} {...avatarSmall} talking={talking} />
           <Bubble style={{ flex: 1, marginBottom: 10, gap: 6 }}>
@@ -431,7 +436,7 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
     const listen = step.kind === 'listen';
     body = (
       <>
-        <T variant="eyebrow">{listen ? 'Послушай и собери' : 'Переведи на русский'}</T>
+        <T variant="h2">{listen ? 'Послушай и собери' : 'Переведи на русский'}</T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
           <Avatar who={who} {...avatarSmall} talking={talking} />
           {listen ? (
@@ -453,7 +458,7 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
         <View style={s.slots} accessibilityLabel="Ваш ответ">
           {built.length ? (
             built.map((id, k) => (
-              <Pressable key={id} accessibilityRole="button" disabled={!!checked} onPress={() => setBuilt(built.filter((_, j) => j !== k))} style={s.tile}>
+              <Pressable key={id} accessibilityRole="button" disabled={!!checked} onPress={() => setBuilt(built.filter((_, j) => j !== k))} style={[s.tile, s.placed]}>
                 <Text style={s.tileText}>{step.tiles[id].char}</Text>
               </Pressable>
             ))
@@ -491,7 +496,7 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
       <>
         <T variant="eyebrow">{{ trace: `Обведи ${what}`, half: `Допиши ${what}`, free: `Напиши ${what} сам` }[mode]}</T>
         <View style={[ui.row, { alignItems: 'flex-end' }]}>
-          <Avatar who={who} width={90} height={106} talking={talking} />
+          <Avatar who={who} width={58} height={74} talking={talking} />
           <Bubble style={[ui.row, { flex: 1, marginBottom: 8, justifyContent: 'space-between' }]}>
             <View style={{ flexShrink: 1 }}>
               <Text style={s.prompt}>{name}</Text>
@@ -556,8 +561,8 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
                   accessibilityState={{ selected: matchLeft === k, disabled: done }}
                   disabled={done}
                   onPress={() => { setMatchLeft(k); speak(w); }}
-                  style={[s.opt, matchLeft === k && s.optSel, done && s.optDone]}>
-                  <Text style={[s.optText, { color: colors.blue, fontSize: 19 }, AR(w) && s.arOpt, done && { color: colors.okInk }]}>{w.ug}</Text>
+                  style={[s.opt, s.pair, matchLeft === k && s.optSel, done && s.optDone]}>
+                  <Text style={[s.optText, { color: colors.blue, fontSize: 17 }, AR(w) && s.arOpt, done && { color: colors.okInk }]}>{w.ug}</Text>
                 </Pressable>
               );
             })}
@@ -571,7 +576,7 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
                   accessibilityRole="button"
                   disabled={done}
                   onPress={() => pickRight(step, k)}
-                  style={[s.opt, flash === k && s.optBad, done && s.optDone]}>
+                  style={[s.opt, s.pair, flash === k && s.optBad, done && s.optDone]}>
                   <Text style={[s.optText, { fontSize: 15 }, done && { color: colors.okInk }]}>{w.ruShort}</Text>
                 </Pressable>
               );
@@ -605,7 +610,13 @@ function Lesson({ title, unit, count, tts, chips, make, onMiss, onFinish }: {
         </View>
       </TopBar>
       {/* Пока пишем пальцем, экран не прокручивается, иначе прокрутка перехватит штрих */}
-      <ScrollView scrollEnabled={step.kind !== 'trace'} contentContainerStyle={[ui.pad, { gap: 16 }]}>
+      <ScrollView key={i} scrollEnabled={step.kind !== 'trace'} contentContainerStyle={[ui.pad, { gap: step.kind === 'trace' ? 8 : 16 }]}>
+        {!chips && step.kind !== 'trace' && step.kind !== 'match' && step.kind !== 'rule' && (
+          <View style={[ui.row, { justifyContent: 'space-between' }]}>
+            <T variant="eyebrow" numberOfLines={1} style={{ flex: 1 }}>{title}</T>
+            <Text style={silk.fine}>{i + 1} / {steps.length}</Text>
+          </View>
+        )}
         {chips && step.kind !== 'rule' && (
           <View style={s.chips}>
             {chips.map((c, k) => <Text key={c} style={[s.chip, k > 0 && s.chipNote]} numberOfLines={1}>{c}</Text>)}
@@ -667,34 +678,37 @@ function Result({ who, title, unit, count, mistakes, stars, reward: r }: {
   ].filter(Boolean) as string[];
   return (
     <View style={[ui.screen, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={[ui.pad, s.center]}>
-        <Avatar who={who} width={170} height={230} talking />
-        <View style={[ui.row, { gap: 4 }]} accessibilityLabel={`${stars} из 3 звёзд`}>
-          {[0, 1, 2].map((k) => <StarIcon key={k} size={54} color={k < stars ? colors.gold : colors.line} />)}
-        </View>
-        <T variant="h1" style={{ textAlign: 'center' }}>«{title}» пройден!</T>
-        <T variant="muted" style={{ textAlign: 'center' }}>
-          {mistakes
-            ? `Ошибок: ${mistakes}. Мы повторили их в конце урока и сохранили для «Работы над ошибками».`
-            : 'Ни одной ошибки, барикалла!'}
-        </T>
-        <View style={[ui.row, { gap: 10, flexWrap: 'wrap', justifyContent: 'center' }]}>
-          <Bubble style={[ui.row, { gap: 6, borderRadius: 14 }]}>
-            <ApricotIcon />
-            <Text style={[s.pill, { color: '#8A5A00' }]}>+{r.total} абрикосов</Text>
-          </Bubble>
-          {count > 0 && <Bubble style={{ borderRadius: 14 }}><Text style={s.pill}>{count} {unit}</Text></Bubble>}
-        </View>
-        {bonuses.map((b) => <T key={b} variant="muted" style={{ textAlign: 'center', color: '#8A5A00' }}>{b}</T>)}
-        {r.base === 0 && !r.streak && !r.goal && (
+      <ScrollView contentContainerStyle={{ paddingBottom: 20 }}>
+        <Panorama who={who} compact talking />
+        <View style={[silk.front, { alignItems: 'center', gap: 14 }]}>
+          <View style={[silk.jewel, ui.row, { paddingVertical: 9, gap: 4, alignSelf: 'stretch', justifyContent: 'center' }]} accessibilityLabel={`${stars} из 3 звёзд`}>
+            <Mosaic />
+            {[0, 1, 2].map((k) => <StarIcon key={k} size={k === 1 ? 58 : 44} color={k < stars ? colors.gold : '#61848C'} />)}
+          </View>
+          <T variant="h1" style={{ textAlign: 'center' }}>Урок «{title}» пройден!</T>
           <T variant="muted" style={{ textAlign: 'center' }}>
-            Абрикосы дают за первые {REPEAT_REWARDS_PER_DAY} повторов в день. Завтра повторы снова принесут абрикосы.
+            {mistakes
+              ? `Ошибок: ${mistakes}. Мы повторили их в конце урока и сохранили для «Работы над ошибками».`
+              : 'Ни одной ошибки, барикалла!'}
           </T>
-        )}
-        {day && <DailyGoal day={day} />}
+          <View style={[ui.row, { gap: 10, flexWrap: 'wrap', justifyContent: 'center' }]}>
+            <Bubble style={[ui.row, { gap: 4, borderRadius: 14, paddingHorizontal: 10, backgroundColor: colors.goldTint, borderColor: colors.rule }]}>
+              <ApricotIcon />
+              <Text style={[s.pill, { color: '#8A5A00' }]}>+{r.total} абрикосов</Text>
+            </Bubble>
+            {count > 0 && <Bubble style={{ borderRadius: 14, paddingHorizontal: 10 }}><Text style={s.pill}>{count} {unit}</Text></Bubble>}
+          </View>
+          {bonuses.map((b) => <T key={b} variant="muted" style={{ textAlign: 'center', color: '#8A5A00' }}>{b}</T>)}
+          {r.base === 0 && !r.streak && !r.goal && (
+            <T variant="muted" style={{ textAlign: 'center' }}>
+              Абрикосы дают за первые {REPEAT_REWARDS_PER_DAY} повторов в день. Завтра повторы снова принесут абрикосы.
+            </T>
+          )}
+          {day && <DailyGoal day={day} />}
+        </View>
       </ScrollView>
       <View style={[ui.foot, { paddingBottom: insets.bottom + 18 }]}>
-        <Button variant="blue" title="Продолжить" onPress={() => router.back()} />
+        <Button title="Продолжить" onPress={() => router.back()} />
       </View>
     </View>
   );
@@ -710,7 +724,10 @@ function Broken({ who, text }: { who: AvatarId; text: string }) {
   return (
     <View style={[ui.screen, { paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={[ui.pad, s.center]}>
-        <Avatar who={who} width={150} height={200} />
+        <View style={[silk.jewel, { alignSelf: 'stretch', alignItems: 'center', paddingBottom: 0 }]}>
+          <Mosaic />
+          <Avatar who={who} width={126} height={168} framed={false} />
+        </View>
         <T variant="h1" style={{ textAlign: 'center' }}>Ой, что-то пошло не так</T>
         <T variant="muted" style={{ textAlign: 'center' }}>{text} Обновите приложение до последней версии.</T>
       </ScrollView>
@@ -730,7 +747,11 @@ function NoHearts({ who, onExit, onBought }: { who: AvatarId; onExit: () => void
   return (
     <View style={[ui.screen, { paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={[ui.pad, s.center]}>
-        <Avatar who={who} width={150} height={200} />
+        <View style={[silk.jewel, { alignSelf: 'stretch', alignItems: 'center', paddingBottom: 0 }]}>
+          <Mosaic />
+          <Avatar who={who} width={126} height={168} framed={false} />
+        </View>
+        <PomegranateIcon size={48} />
         <T variant="h1" style={{ textAlign: 'center' }}>Гранаты закончились</T>
         <T variant="muted" style={{ textAlign: 'center' }}>
           Гранаты — это жизни: за каждую ошибку отдаёшь один. Новый гранат вырастет через {mins} мин, а пока можно почитать историю.
@@ -756,18 +777,19 @@ const s = StyleSheet.create({
     borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden',
   },
   chipNote: { color: colors.goldInk, backgroundColor: colors.goldTint },
-  wordBig: { fontFamily: fonts.black, fontSize: 30, lineHeight: 34, color: colors.blue },
-  translation: { fontFamily: fonts.black, fontSize: 24, color: colors.ink, textAlign: 'center' },
-  ruleText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 24, color: colors.ink },
+  wordBig: { fontFamily: fonts.black, fontSize: 34, lineHeight: 42, color: '#fff', textAlign: 'center' },
+  translation: { fontFamily: fonts.black, fontSize: 24, color: '#fff', textAlign: 'center' },
+  ruleText: { fontFamily: fonts.book, fontSize: 18, lineHeight: 27, color: colors.ink },
   prompt: { fontFamily: fonts.black, fontSize: 22, color: colors.ink, flexShrink: 1 },
   promptLong: { fontSize: 19, lineHeight: 25 },
   wordLong: { fontSize: 23, lineHeight: 29 },
-  opts: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  opts: { gap: 11 },
   opt: {
-    flexGrow: 1, flexBasis: '45%', minHeight: 58, padding: 10, borderWidth: 2, borderColor: colors.line, borderRadius: 14,
+    minHeight: 58, padding: 10, borderWidth: 1.5, borderBottomWidth: 4, borderColor: colors.line, borderRadius: 16,
     backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center',
   },
-  optSel: { borderColor: colors.blue, backgroundColor: colors.tint },
+  pair: { minHeight: 72, paddingHorizontal: 6 },
+  optSel: { borderColor: colors.sea, backgroundColor: '#CFF4EA' },
   optGood: { borderColor: colors.ok, backgroundColor: colors.okTint },
   optBad: { borderColor: colors.red, backgroundColor: colors.redTint },
   optDone: { borderColor: colors.ok, backgroundColor: colors.okTint, opacity: 0.6 },
@@ -775,20 +797,21 @@ const s = StyleSheet.create({
   col: { flex: 1, gap: 10 },
   slots: {
     minHeight: 68, flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'center',
-    borderBottomWidth: 2, borderColor: colors.line, paddingVertical: 8,
+    borderWidth: 1.5, borderStyle: 'dashed', backgroundColor: colors.paper, borderColor: '#D2AE77', padding: 8, borderRadius: 18,
   },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   tile: {
-    minWidth: 48, height: 52, paddingHorizontal: 12, borderWidth: 2, borderColor: colors.line, borderRadius: 12,
+    minWidth: 48, maxWidth: '100%', minHeight: 52, paddingHorizontal: 11, borderWidth: 1.5, borderBottomWidth: 4, borderColor: colors.line, borderRadius: 14,
     backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center',
   },
-  tileText: { fontFamily: fonts.black, fontSize: 22, color: colors.ink },
+  placed: { borderColor: '#6DBCA7', backgroundColor: '#D4F8E9' },
+  tileText: { fontFamily: fonts.black, fontSize: 21, textAlign: 'center', color: colors.ink },
   gapBlank: { color: colors.redDark, textDecorationLine: 'underline' },
   hearts: { fontFamily: fonts.black, fontSize: 17, color: colors.redDark },
-  verdict: { fontFamily: fonts.black, fontSize: 20 },
+  verdict: { fontFamily: fonts.black, fontSize: 20, flexShrink: 1 },
   footGood: { backgroundColor: colors.okTint, borderColor: colors.okTint },
   footBad: { backgroundColor: colors.redTint, borderColor: colors.redTint },
-  pill: { fontFamily: fonts.black, fontSize: 15, color: colors.ink },
+  pill: { fontFamily: fonts.black, fontSize: 14, color: colors.ink },
   center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
   // Арабская графика: свой шрифт, крупнее кириллицы и справа налево
   ar: { fontFamily: fonts.arabic, writingDirection: 'rtl', color: colors.blue },

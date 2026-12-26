@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { silk } from '@/components/Silk';
 import { StoryArt } from '@/components/StoryArt';
 import { Button, IconButton, SpeakButton, T, ui } from '@/components/ui';
 import { useSpeech } from '@/lib/speech';
@@ -31,7 +32,7 @@ export default function StoryScreen() {
   }
 
   return (
-    <ScrollView style={ui.screen} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+    <ScrollView style={[ui.screen, { backgroundColor: colors.paper }]} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
       <View>
         <StoryArt art={story.art} height={170 + insets.top} />
         <IconButton
@@ -42,17 +43,19 @@ export default function StoryScreen() {
         />
       </View>
       <View style={ui.pad}>
-        <Text style={s.meta}>{story.audience} · {story.minutes} мин</Text>
-        <T variant="h1">{story.title}</T>
+        <View style={[silk.ribbon, { marginVertical: 6 }]}>
+          <Text style={s.meta}>{story.audience} · {story.minutes} мин</Text>
+          <T variant="h1" style={{ fontFamily: fonts.book, fontWeight: 'bold' }}>{story.title}</T>
+        </View>
         {story.paragraphs.map((p, i) => (
-          <T key={i} style={{ fontSize: 17, lineHeight: 27 }}>{p}</T>
+          <T key={i} style={silk.reading}>{p}</T>
         ))}
         {word && (
           <View style={[ui.row, s.word]}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[s.meta, { color: colors.blueDark, fontSize: 11 }]}>Слово из истории</Text>
               <View style={[ui.row, { justifyContent: 'space-between', alignItems: 'baseline' }]}>
-                <Text style={s.ug}>{word.ug}</Text>
+                <Text style={[s.ug, { flexShrink: 1 }]}>{word.ug}</Text>
                 {!!word.arabic && <T variant="arabic" style={{ fontSize: 18 }}>{word.arabic}</T>}
               </View>
               <T variant="muted" style={{ fontSize: 14 }}>{word.ru}</T>
@@ -64,7 +67,7 @@ export default function StoryScreen() {
         {story.quiz.map((q, qi) => {
           const pick = answers[qi];
           return (
-            <View key={qi} style={{ gap: 8 }}>
+            <View key={qi} style={[ui.card, { gap: 9, padding: 14 }]}>
               <T style={{ fontFamily: fonts.black }}>{qi + 1}. {q.question}</T>
               {q.options.map((o, oi) => {
                 const good = pick === q.answer && oi === q.answer;
@@ -99,9 +102,9 @@ export default function StoryScreen() {
 const s = StyleSheet.create({
   back: { position: 'absolute', left: 12, backgroundColor: colors.card },
   meta: { fontFamily: fonts.black, fontSize: 12, letterSpacing: 0.7, textTransform: 'uppercase', color: colors.muted },
-  word: { backgroundColor: colors.tint, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },
+  word: { backgroundColor: colors.goldTint, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },
   ug: { fontFamily: fonts.black, fontSize: 21, color: colors.blue },
-  opt: { minHeight: 48, borderWidth: 2, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.card, paddingHorizontal: 14, paddingVertical: 10, justifyContent: 'center' },
+  opt: { minHeight: 48, borderWidth: 1, borderBottomWidth: 3, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.card, paddingHorizontal: 14, paddingVertical: 10, justifyContent: 'center' },
   optText: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   good: { borderColor: colors.ok, backgroundColor: colors.okTint },
   bad: { borderColor: colors.red, backgroundColor: colors.redTint },

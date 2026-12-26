@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Chapter, silk } from '@/components/Silk';
 import { Button, ProgressBar, T, TopBar, ui } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { TEST_CODE, supabase, testAuth } from '@/lib/supabase';
-import { fonts } from '@/lib/theme';
+import { colors } from '@/lib/theme';
 
 const CODE_LENGTH = 6;
 
@@ -71,25 +72,36 @@ export default function Verify() {
         <TopBar onPress={() => router.back()}><ProgressBar value={2 / 3} /></TopBar>
       </View>
       <ScrollView contentContainerStyle={[ui.pad, { flexGrow: 1, gap: 20, paddingBottom: insets.bottom + 16 }]} keyboardShouldPersistTaps="handled">
-        <View style={{ gap: 6 }}>
-          <T variant="h1">Введите код</T>
+        <Chapter label="Вход · 2 из 3" title="Введите код" />
+        <View style={silk.paper}>
           <T variant="muted">{mode === 'phone' ? `Мы отправили SMS на ${to}` : `Мы отправили письмо на ${to}`}</T>
         </View>
         <View style={{ gap: 8 }}>
           <Text style={ui.label}>Код из {CODE_LENGTH} цифр</Text>
-          <TextInput
-            accessibilityLabel="Код подтверждения"
-            value={code}
-            onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, CODE_LENGTH))}
-            keyboardType="number-pad"
-            autoComplete="one-time-code"
-            textContentType="oneTimeCode"
-            maxLength={CODE_LENGTH}
-            placeholder="••••••"
-            autoFocus
-            onSubmitEditing={confirm}
-            style={[ui.field, { height: 64, fontSize: 30, fontFamily: fonts.black, letterSpacing: 12, textAlign: 'center' }]}
-          />
+          <View style={{ position: 'relative' }}>
+            <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', gap: 6 }}>
+              {Array.from({ length: CODE_LENGTH }, (_, i) => (
+                <View key={i} style={{ flex: 1, borderWidth: 2, backgroundColor: colors.card, borderRadius: 14,
+                  height: 60, alignItems: 'center', justifyContent: 'center', borderColor: i === code.length ? colors.blue : colors.line }}>
+                  <T variant="h1" style={{ color: code[i] ? colors.ink : colors.line }}>{code[i] ?? '·'}</T>
+                </View>
+              ))}
+            </View>
+            <TextInput
+              accessibilityLabel="Код подтверждения"
+              value={code}
+              onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
+              textContentType="oneTimeCode"
+              maxLength={CODE_LENGTH}
+              autoFocus
+              onSubmitEditing={confirm}
+              selection={{ start: code.length, end: code.length }}
+              caretHidden
+              style={{ position: 'absolute', width: '100%', height: 60, opacity: 0.015, color: 'transparent' }}
+            />
+          </View>
         </View>
         {testAuth ? (
           <T variant="muted" style={{ fontSize: 14 }}>Тестовый режим: введите {TEST_CODE}.</T>
